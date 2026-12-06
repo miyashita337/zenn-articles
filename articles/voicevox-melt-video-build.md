@@ -79,9 +79,13 @@ gh release download 0.26.2 -R VOICEVOX/voicevox_engine \
   -p "voicevox_engine-macos-arm64-0.26.2.7z.001"
 7z x voicevox_engine-macos-arm64-0.26.2.7z.001
 xattr -dr com.apple.quarantine macos-arm64   # ダウンロード由来の隔離属性を外しておく
-cd macos-arm64 && ./run --host 127.0.0.1 --port 50021
+cd macos-arm64 && ./run --host 127.0.0.1 --port 50021   # この端末は起動したままにする
+
+# 別の端末で起動を確認する
 curl http://127.0.0.1:50021/version          # "0.26.2" が返れば起動済み
 ```
+
+`./run` は前面で動き続けるので、確認の `curl` は別の端末で打ちます。Ctrl+C で止めるとエンジンも止まります。
 
 ### 字幕を焼き込める ffmpeg
 
@@ -177,6 +181,8 @@ ffmpeg -y -i clip.mp4 -i SC02.wav -filter_complex \
   -map "[vo]" -map "[ao]" -t 13.9 -c:v libx264 -crf 20 -pix_fmt yuv420p -r 30 \
   -c:a aac -b:a 192k SC02.mp4
 ```
+
+Windows ではパスの通った ffmpeg（gyan.dev の full build）をそのまま使いました。Mac では Homebrew の ffmpeg だと `ass` フィルタが無くて失敗するので、「準備」で入れた `./ffenv/bin/ffmpeg` を呼びます（`conda activate ./ffenv` してから `ffmpeg` と打っても同じです）。
 
 収録した画面の区間がナレーションより短いときは最後のフレームで止め（`tpad=stop_mode=clone`）、長いときは最大 1.35 倍まで早回しします。
 
@@ -281,7 +287,7 @@ Mac で手順をなぞり直したとき、`.mlt` を一から Python で書い�
 
 - **症状**: 生成した `.mlt` を Shotcut で開くと、タイムラインは空のままでした。プロジェクト全体が 1 本のクリップとして「ソース」のプレイヤーで再生されるだけです。melt での書き出しは問題なくできます
 - **調べ方**: タイムラインに並んだ `.mlt` から、下の 1 行だけを消した版を作り、両方を Shotcut 26.11.15 で開いて比べました
-- **原因と対処**: いちばん外側の `tractor` に `shotcut` という印のプロパティが要りました。これが無いと、Shotcut は編集用のプロジェクトではなく 1 本のクリップとして開きます
+- **原因と対処**: いちばん外側の `tractor` に `shotcut` という印のプロパティが要りました。これが無いと、Shotcut は編集用のプロジェクトではなく 1 本のクリップとして開きます（Shotcut 側でこのプロパティを立てているのは[ソースのこの部分](https://github.com/mltframework/shotcut/blob/5364ad6b3cd083024ea21b6faa477feeeda2875d/src/models/multitrackmodel.cpp#L3493)です）
 
 ```xml
 <tractor id="main" in="0" out="911">
