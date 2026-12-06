@@ -77,3 +77,30 @@ sources:
     claim: "Windows PowerShell 5.1 では検品スクリプトが ffmpeg の標準エラー出力を NativeCommandError として扱い落ちる。pwsh（7 系）では通る"
     kind: manual
     note: "会話ログ 2026-10-27 11:51 UTC"
+  # --- 2026-12-06 追記: Mac（Apple Silicon）で手順をなぞり直したときの「準備」節とハマりどころ ---
+  - id: S17
+    claim: "VOICEVOX ENGINE 0.26.2 の GitHub リリースに、Mac（Apple Silicon）用のエンジン単体 voicevox_engine-macos-arm64-0.26.2.7z.001 がある"
+    kind: cmd
+    cwd: "$HOME"
+    cmd: |
+      gh release view 0.26.2 -R VOICEVOX/voicevox_engine --json assets -q '.assets[].name' | grep -cx 'voicevox_engine-macos-arm64-0.26.2.7z.001'
+    expect: "1"
+  - id: S18
+    claim: "Homebrew で brew search voicevox を実行しても VOICEVOX は出てこない（候補は voicemod のみ）"
+    kind: manual
+    note: "2026-12-06 に macOS（Apple Silicon）で実行。Homebrew の formula / cask は時期で変わるため manual"
+  - id: S19
+    claim: "Mac の Homebrew の ffmpeg 8.1 は ffmpeg -filters に ass / subtitles が無い。conda-forge の ffmpeg 9.1 には ass / subtitles がある"
+    kind: manual
+    note: "2026-12-06 の実測（ffmpeg -version の --enable-lib 一覧に libass なし / conda create -p ./ffenv -c conda-forge ffmpeg 後の -filters 出力）"
+  - id: S20
+    claim: "生成した .mlt の main tractor に shotcut=1 プロパティが無いと、Shotcut 26.11.15 はタイムラインを空のまま全体を 1 本のクリップとして「ソース」で開く。プロパティを足すとトラックがタイムラインに並ぶ"
+    kind: manual
+    note: "2026-12-06 の実測。同じ .mlt からこの 1 行だけを消した版と比較（Shotcut のウィンドウのスクリーンショット 2 枚）"
+  - id: S21
+    claim: "Shotcut はタイムラインのプロジェクトを作るとき tractor に shotcut=1 を設定し、開くときはこのプロパティで編集用プロジェクトかどうかを判定する"
+    kind: cmd
+    cwd: "$HOME"
+    cmd: |
+      curl -sf "https://raw.githubusercontent.com/mltframework/shotcut/5364ad6b3cd083024ea21b6faa477feeeda2875d/src/models/multitrackmodel.cpp" | grep -c 'm_tractor->set(kShotcutXmlProperty, 1);'
+    expect: "2"
