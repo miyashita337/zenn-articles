@@ -64,6 +64,48 @@ OS は Windows で、Claude Code から Git Bash と PowerShell を使い分け�
 VOICEVOX の音声は、話者ごとの規約に従います。四国めたんは「**VOICEVOX:四国めたん**」とクレジットを書けば、商用・非商用で使えます（[四国めたんの利用規約](https://zunko.jp/con_ongen_kiyaku.html)）。動画の最後か概要欄に入れておきましょう。
 :::
 
+## 準備
+
+ツールの入れ方は OS で違います。あとで同じ手順を Mac（Apple Silicon）でも動かしたので、そのときの入れ方も書いておきます。
+
+### VOICEVOX エンジン
+
+- **Windows**: [VOICEVOX のダウンロードページ](https://voicevox.hiroshiba.jp/)からインストールします。VOICEVOX を起動するとエンジンも立ち上がり、`http://127.0.0.1:50021` で API が使えます
+- **Mac**: Homebrew には入っていません（`brew search voicevox` で出てきませんでした）。[VOICEVOX ENGINE の GitHub のリリース](https://github.com/VOICEVOX/voicevox_engine/releases)から、エンジン単体の `voicevox_engine-macos-arm64-<版>.7z.001` を取ってきて展開し、`run` を起動しました
+
+```bash
+# Mac: VOICEVOX エンジン 0.26.2（7z は約 1.9 GB）
+gh release download 0.26.2 -R VOICEVOX/voicevox_engine \
+  -p "voicevox_engine-macos-arm64-0.26.2.7z.001"
+7z x voicevox_engine-macos-arm64-0.26.2.7z.001
+xattr -dr com.apple.quarantine macos-arm64   # ダウンロード由来の隔離属性を外しておく
+cd macos-arm64 && ./run --host 127.0.0.1 --port 50021   # この端末は起動したままにする
+
+# 別の端末で起動を確認する
+curl http://127.0.0.1:50021/version          # "0.26.2" が返れば起動済み
+```
+
+`./run` は前面で動き続けるので、確認の `curl` は別の端末で打ちます。Ctrl+C で止めるとエンジンも止まります。
+
+### 字幕を焼き込める ffmpeg
+
+Step 3 では ffmpeg の `ass` フィルタ（libass）で字幕を焼き込みます。Windows で使った gyan.dev の full build では、そのまま使えました。
+
+Mac の Homebrew の ffmpeg（8.1）には libass が入っておらず、`ffmpeg -filters` に `ass` が出てきませんでした。conda-forge の ffmpeg（9.1）には入っていたので、conda で作業用の環境を作り、その ffmpeg を使いました。
+
+```bash
+# Mac: libass 入りの ffmpeg を作業フォルダの ffenv に入れる
+conda create -y -p ./ffenv -c conda-forge ffmpeg
+./ffenv/bin/ffmpeg -hide_banner -filters | grep -E " (ass|subtitles) "
+#  .. ass        V->V  Render ASS subtitles onto input video using the libass library.
+#  .. subtitles  V->V  Render text subtitles onto input video using the libass library.
+```
+
+### Shotcut（melt）
+
+- **Windows**: [Shotcut のダウンロードページ](https://shotcut.org/download/)からインストールします。`melt` は Shotcut のインストール先に入っています
+- **Mac**: `brew install --cask shotcut` で入ります。`melt` は `/Applications/Shotcut.app/Contents/MacOS/melt` です
+
 ## Step 0: 原稿を 1 ファイルにまとめる
 
 最初に、動画の中身をすべて 1 つの Python ファイルに書きました。シーンごとに「ナレーション原稿」「画面に出すもの」「最低何秒見せるか」を並べるだけです。
@@ -139,6 +181,8 @@ ffmpeg -y -i clip.mp4 -i SC02.wav -filter_complex \
   -map "[vo]" -map "[ao]" -t 13.9 -c:v libx264 -crf 20 -pix_fmt yuv420p -r 30 \
   -c:a aac -b:a 192k SC02.mp4
 ```
+
+Windows ではパスの通った ffmpeg（gyan.dev の full build）をそのまま使いました。Mac では Homebrew の ffmpeg だと `ass` フィルタが無くて失敗するので、「準備」で入れた `./ffenv/bin/ffmpeg` を呼びます（`conda activate ./ffenv` してから `ffmpeg` と打っても同じです）。
 
 収録した画面の区間がナレーションより短いときは最後のフレームで止め（`tpad=stop_mode=clone`）、長いときは最大 1.35 倍まで早回しします。
 
@@ -236,6 +280,24 @@ melt -quiet test_a1.mlt in=4590 out=4590 \
 - **原因と対処**: Shotcut の合成は、どのトラックも V1 のフレームに重ねます。`a_track=2`（すぐ下のトラックに重ねる）ではなく `a_track=1` が正解でした
 
 動画を全部書き出すと 5 分かかりますが、1 フレームなら数秒です。動画のバグは 1 フレームで確かめるのが早いです。
+
+### Shotcut で開いてもタイムラインが空だった
+
+Mac で手順をなぞり直したとき、`.mlt` を一から Python で書いたら起きました。
+
+- **症状**: 生成した `.mlt` を Shotcut で開くと、タイムラインは空のままでした。プロジェクト全体が 1 本のクリップとして「ソース」のプレイヤーで再生されるだけです。melt での書き出しは問題なくできます
+- **調べ方**: タイムラインに並んだ `.mlt` から、下の 1 行だけを消した版を作り、両方を Shotcut 26.11.15 で開いて比べました
+- **原因と対処**: いちばん外側の `tractor` に `shotcut` という印のプロパティが要りました。これが無いと、Shotcut は編集用のプロジェクトではなく 1 本のクリップとして開きます（Shotcut 側でこのプロパティを立てているのは[ソースのこの部分](https://github.com/mltframework/shotcut/blob/5364ad6b3cd083024ea21b6faa477feeeda2875d/src/models/multitrackmodel.cpp#L3493)です）
+
+```xml
+<tractor id="main" in="0" out="911">
+  <property name="shotcut">1</property>
+  <!-- トラック名は各 playlist に <property name="shotcut:name">V2 字幕</property> で付けられる -->
+  ...
+</tractor>
+```
+
+Shotcut で実際に保存した `.mlt` を手本にしていれば最初から入っている行です。手本を見ずに書くと抜けます。
 
 ### VOICEVOX が「PC 上」を「ピイシイ ウエ」と読んだ
 
