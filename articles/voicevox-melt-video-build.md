@@ -7,6 +7,7 @@ published: false
 ---
 
 ## TL;DR
+![Claude Code が scenes.py の 1 行を書き換え、ビルドと検品を流して結果の表を出すまでの端末画面](/images/voicevox-melt-video-build/claude-build-demo.gif)
 
 - 約 230 秒の操作説明動画を、**動画編集ソフトを手で触らずに**作りました。原稿・スライド・収録区間をファイルに書き、Claude Code に「ビルドして」と頼むと mp4 が出てくる形です
 - 使ったのは、Claude Code 以外は全部無料のツールです。スライドは HTML を Chrome で PNG にし、ナレーションは **VOICEVOX**、字幕と結合は **ffmpeg**、引き継ぎ用に **Shotcut**（の書き出しエンジン melt）を使いました
@@ -134,7 +135,7 @@ scenes.py の SC02 のナレーションを「右上の『追加』から支出�
 
 同じ頼み方を、後日 Mac で架空の家計簿アプリの例を使ってなぞり直したときの作業画面です（2 倍速）。原稿の 1 行を書き換え、VOICEVOX で作り直すのはそのシーンだけです。この Mac での再現では、頼んでから検品の表が出るまで 40 秒ほどでした。
 
-![Claude Code が scenes.py の 1 行を書き換え、ビルドと検品を流して結果の表を出すまでの端末画面](/images/voicevox-melt-video-build/claude-build-demo.gif)
+
 *Claude Code は dontAsk モードで起動し、読み取り以外は `scenes.py` の編集・ビルド・検品のコマンドだけを許可しています*
 
 ## Step 1: スライドを HTML で書き、PNG にする
