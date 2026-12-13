@@ -3,7 +3,7 @@ title: "編集ソフトを触らずに、Claude Code と無料ツールで操作
 emoji: "🎬"
 type: "tech"
 topics: ["claudecode", "voicevox", "ffmpeg", "shotcut", "動画制作"]
-published: false
+published: true
 ---
 
 ## TL;DR
