@@ -144,7 +144,6 @@ quickconv の記録は、続けて以下を書く予定です。
 ## 参考リンク
 
 - [quickconv](https://quickconv.cc/ja)
-- [quickconv のリポジトリ](https://github.com/miyashita337/convert-service)
 - [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/)
 - [Stripe Billing](https://docs.stripe.com/billing)
 - [Show HN のガイドライン](https://news.ycombinator.com/showhn.html)
