@@ -43,7 +43,7 @@ flowchart LR
   end
 ```
 
-対象は 9 リポです。公開リポが 5 本（claude-hub / convert-service / claude-screenshot / lanch-app / dev_tool）、非公開リポが 4 本です。PR は 9 リポに 1 本ずつ出しました。
+対象は 9 リポです。作業した当時は、公開リポが 5 本、非公開リポが 4 本でした。PR は 9 リポに 1 本ずつ出しました。
 
 出典: GitHub の検索 API で、同じ作業ブランチの PR 数を数えた値（S01）
 
