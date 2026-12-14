@@ -179,7 +179,7 @@ if [ -f ... ]; then nohup bash ... --ensure-aws </dev/null >/dev/null 2>&1 &; el
 
 `&` はそれ自体がコマンドの区切りなので、直後に `;` は置けません。bash は `syntax error near unexpected token ';'` で、if 文全体を実行しません。Stop 側は末尾が `&` ではないので問題ありませんでした。
 
-上のスニペットの `(nohup bash ... &)` を修正前の `nohup bash ... &` に戻して `snippet.sh` に保存し、`HOME=$(mktemp -d) CLAUDE_CODE_REMOTE=true bash snippet.sh` のように一時ディレクトリで動かすと、今でも再現します。できた `settings.json` に後述の構文チェックをかけると、SessionStart の行が NG になります。
+上のスニペットの `(nohup bash ... &)` を修正前の `nohup bash ... &` に戻して `snippet.sh` に保存し、`tmp=$(mktemp -d); HOME="$tmp" CLAUDE_CODE_REMOTE=true bash snippet.sh` のように一時ディレクトリで動かすと、今でも再現します。後述の構文チェックの `~/.claude/settings.json` を `"$tmp/.claude/settings.json"` に置き換えてかけると、SessionStart の行が NG になります。
 
 出典: 2026-11-04 時点のスニペットを一時ディレクトリで動かして `bash -n` にかけた結果 <!-- S03 -->
 
