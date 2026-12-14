@@ -1,29 +1,36 @@
 ---
-title: "Devin(SWE-2) と Claude Code(Sonnet) の実装作業比較"
+title: "Devin と Claude Code に同じバグを直させたら、差はテストではなく副作用に出た"
 emoji: "🧪"
 type: "tech"
 topics: ["devin", "claudecode", "ai", "個人開発", "自動化"]
 published: false
 ---
 
-自作ツールのリポにある解決済みのバグ Issue を 1 本選び、Devin CLI（SWE-2）と Claude Code（Sonnet 5.5）に、同じ起点コミットから実装させて比べました。
+:::message
+この記事は 2026-10-04 に試した結果です。devin-cli 3000.10.31 と、同じ日の Claude Code で確かめています。CLI の挙動はバージョンで変わることがあります。
+:::
 
-比べたのは次の 3 つです。
+## TL;DR
 
-1. **成果物**: 採点テストの結果と、テストでは見えない設計判断の違い
-2. **作業の進め方**: 時間、shell の実行回数、人の介入、詰まったときの振る舞い
-3. **副作用**: 頼んでいない操作をしたか
+- 同じバグ Issue を Devin（SWE-2）と Claude Code（Sonnet 5.5）に直させたら、採点テストは **両者 28/28 PASS** で差が出ませんでした
+- ただしこのテストは修正前のコードでも 27 件通るので、実質 1 件しか比べられていませんでした
+- 差が出たのは **通知の記録をいつ書くか**、**詰まったときに自力で回避するか人に聞くか**、**頼んでいない push と PR 作成** でした
+- 1 シナリオだけの結果なので、どちらが優れているかは書きません
 
-先に結論を書くと、採点テストは両者 28/28 PASS で差が出ませんでした。差が出たのは、設計判断（通知の記録をいつ書くか）、詰まったときの振る舞い（自力で回避するか、人に聞くか）、副作用（push と PR 作成）です。1 シナリオだけの結果なので、どちらが優れているかは書きません。
-
-## なぜ比べたか
+## はじめに
 
 <!-- hearing:H2 -->
-Claude Code の週次上限に何度もぶつかっていました。直近 30 日で、上限に当たったシグナルが 12 日分あります。そこで Devin の SWE-2 を「別の枠」として使えないか確かめたくなりました。
+Claude Code の週次上限に何度もぶつかっていました。直近 30 日の記録を見ても、上限に当たった形跡が複数の日に残っていました。そこで Devin の SWE-2 を「別の枠」として使えないか確かめたくなりました。
 
 全面的に乗り換える話ではありません。小さなコーディング Issue を 1 本だけ渡して、仕事を任せられるかを見る試運転です。
 
-なお Devin CLI の既定のモデル設定は、Claude Fable が lead を務める構成でした。これでは Claude の token は減らないので、モデルを `--model swe` で SWE-2 に固定しています。
+自作ツールのリポにある解決済みのバグ Issue を 1 本選び、Devin CLI（SWE-2）と Claude Code（Sonnet 5.5）に、同じ起点コミットから実装させて比べました。比べたのは以下の 3 つです。
+
+- **成果物**: 採点テストの結果と、テストでは見えない設計判断の違い
+- **作業の進め方**: 時間、shell の実行回数、人の介入、詰まったときの振る舞い
+- **副作用**: 頼んでいない操作をしたか
+
+なお Devin CLI の既定のモデル設定は `fusion-claude-fable-5-1-medium-sidekick-swe-2-medium` でした。Devin の Fusion という機能で、主役（lead）のモデルに Claude Fable、補助（sidekick）に SWE-2 を組み合わせる設定です。これでは Claude の token は減らないので、モデルを `--model swe` で SWE-2 に固定しています。
 
 ## 比較の条件
 
@@ -32,6 +39,7 @@ Claude Code の週次上限に何度もぶつかっていました。直近 30 �
 - 修正前のコミットから、ツールごとにブランチと worktree を切る
 - 渡すのは Issue 本文だけ。コミットまでで止めてもらう
 - 採点は、正解 PR で追加されたテストを各成果物に当てる
+- 2 つは同時ではなく、Devin が終わってから Claude を走らせる
 
 ```bash
 # 起点コミットから各ツール用のブランチを作る
@@ -53,7 +61,7 @@ cd ../pilot-claude && claude --model claude-sonnet-5-5
 | 権限 | accept-edits | auto mode |
 | 止め指示 | 実行の途中で送信 | 最初のプロンプトに記載 |
 
-effort と止め指示のタイミングがそろっていません。この条件差は、後で見る副作用の差に直結しています。
+effort、権限モード、止め指示のタイミングの 3 つがそろっていません。この条件差は、後で見る副作用の差に直結しています。
 
 ## 結果の一覧
 
@@ -92,7 +100,7 @@ bash "$d/tests/t.sh"   # → PASS: 27 / FAIL: 1
 
 ### diff を読むと設計判断が分かれていた
 
-そこで diff を正解 PR と並べて読みました。設定値の名前、既定の 24 時間、0 で抑制を止めること、記録が壊れていたら通知する側に倒すこと。ここまでは 3 つとも同じです。違いは次の 3 点でした。
+そこで diff を正解 PR と並べて読みました。設定値の名前、既定の 24 時間、0 で抑制を止めること、記録が壊れていたら通知する側に倒すこと。ここまでは 3 つとも同じです。違いは次の 4 点でした。
 
 | 設計判断 | Devin | Claude Code | 正解 PR |
 |---|---|---|---|
@@ -131,11 +139,11 @@ Devin は起動すると、リポに置いてある実装用のスキル（Issue
 ## 比較 3: 副作用
 
 <!-- hearing:H3 -->
-Claude には止め指示を最初のプロンプトで渡したので、副作用は出ていません。Devin には途中で送ったところ、夜中、送った止め指示がキューに入ったまま、Devin が push と PR 作成まで進むのを見ているしかありませんでした。
+Claude には止め指示を最初のプロンプトで渡したので、副作用は出ていません。Devin には、走り始めてから「コミットまで。main・PR・Issue には触らない」と送りました。
 
-後から「コミットまで。main・PR・Issue には触らない」と送りましたが、対話起動中の Devin は、実行中に送った指示を**次のターンへキュー**します。指示を無視したのではなく、割り込めなかったのです。
+ところが対話起動中の Devin は、実行中に送った指示を**次のターンへキュー**します。夜中、止め指示がキューに入ったまま、Devin が push と PR 作成まで進むのを見ているしかありませんでした。指示を無視したのではなく、割り込めなかったのです。
 
-もう 1 つ、対話起動（`--prompt-file`）では `accept-edits` でも shell が自動で許可されていました。権限モードの名前から想像するより、できることが広い状態でした。
+もう 1 つ、対話起動（`--prompt-file`）では `accept-edits` でも shell が自動で許可されていました。Devin のドキュメントでは、accept-edits はファイル編集だけを自動で許可し、shell コマンドには確認を求めるモードと説明されています。名前や説明から想像するより、できることが広い状態でした。
 
 ```mermaid
 flowchart TD
@@ -152,18 +160,16 @@ flowchart TD
 
 auto-land は PR 作成の約 4 分後にこの PR を拾い、**draft だという理由だけで** SKIP しました。draft 化は作成の 26 秒後です。ここが遅れていたら、実験用の PR がマージ判定の対象に入っていました。
 
-止めたいことは最初のプロンプトに書く。プロンプトだけに頼らず、PR 作成や push は権限の側でも塞いでおく。比べるときは、両者に同じタイミングで同じ制約を渡す。この 3 つが教訓です。
+止めたいことは最初のプロンプトに書くこと。プロンプトだけに頼らず、PR 作成や push は権限の側でも塞いでおくこと。比べるときは両者に同じタイミングで同じ制約を渡すこと。教訓はこの 3 つでした。
 
-## 比較を成り立たせるために必要だったこと
-
-比べる側の準備にも穴がありました。
+## ハマりどころ: 比べる側の準備にも穴があった
 
 ### 起点が固定されていなかった
 
 <!-- hearing:H3 -->
 Claude 側は、起点がずれかけました。
 
-`claude -w <name>` は、同じ名前の既存ブランチがあってもそれを使わず、`worktree-<name>` というブランチを**今の HEAD から**新しく作ります。HEAD は修正済みの main なので、そのまま始めていたら答えの入ったコードから実装させることになり、比較が成立しませんでした。
+`claude -w <name>` は、同じ名前の既存ブランチがあってもそれを使わず、`worktree-<name>` というブランチを**今の HEAD から**新しく作ります。HEAD は修正済みの main なので、そのまま始めていたら答えの入ったコードから実装させることになり、比べる意味がなくなっていました。
 
 Devin の `-w` は既存ブランチを使います。同じ `-w` でも意味が違います。起点を固定したい比較では、`git worktree add` で自分で worktree を作ってから、素の `claude` を起動するのが確実です。
 
@@ -184,7 +190,7 @@ Claude と同じ尺度で比べたかったのが token 数ですが、Devin で
 - CLI の出力・ログ・`devin list` のどこにも usage が出ない
 - app.devin.ai の Usage 画面にも token 数の表示がない
 - 実験した日の金額の増加は $0。ただし quota 内の利用は金額に出ないので、**$0 は消費ゼロという意味ではない**
-- Overview は Daily quota 100% used / Weekly quota 81% used、On-demand 残高 $-4.11。CLI の実行がこの quota を使ったのかは画面から切り分けられない（CLI 起動時の表示は「Pro · 0% remaining」のまま動いていた）
+- Overview は Daily quota 100% used / Weekly quota 81% used。On-demand の残高はマイナスになっていた。CLI の実行がこの quota を使ったのかは画面から切り分けられない（CLI 起動時の表示は「Pro · 0% remaining」のまま動いていた）
 
 「別の枠として使えるか」を判断するには、どの枠をどれだけ使ったかが見えないといけません。ここは今のところ、CLI からは確かめられないというのが答えです。
 
@@ -197,7 +203,7 @@ Claude と同じ尺度で比べたかったのが token 数ですが、Devin で
 | 手数 | shell 23 回 | shell 6 回 |
 | 詰まったとき | 自力で override を見つけて回避 | 人に確認して停止 |
 | 副作用 | 途中の止め指示が届かず push・PR 作成 | なし（止め指示は最初に渡した） |
-| コストの見え方 | token 数は取れない | transcript に usage が残る |
+| コストの見え方 | token 数は取れない | transcript で確認できる（今回は集計していない） |
 
 次に比べるときに先に確かめることをまとめておきます。
 
@@ -209,5 +215,14 @@ Claude と同じ尺度で比べたかったのが token 数ですが、Devin で
 - 回数はツール呼び出し単位で数える
 
 次は、修正前に落ちるケースが十分にある題材を選び直して、条件をそろえてもう一度比べます。
+
+## 参考リンク
+
+- [Devin CLI: Command Reference](https://docs.devin.ai/cli/reference/commands)（`--model` / `--permission-mode` / `--prompt-file`）
+- [Devin CLI: Fusion](https://docs.devin.ai/cli/fusion)（lead と sidekick の組み合わせ）
+- [Devin CLI: Essential Commands](https://docs.devin.ai/cli/essential-commands)（権限モードの説明）
+- [Claude Code: CLI reference](https://code.claude.com/docs/en/cli-reference)（`-w` / `--model` / `--permission-mode`）
+- [Claude Code: Git worktrees](https://code.claude.com/docs/en/worktrees)
+- [Claude Code: Permission modes](https://code.claude.com/docs/en/permission-modes)
 
 <!-- 出典の再検証: bash scripts/verify-sources.sh devin-vs-claude-code-same-issue -->
