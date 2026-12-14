@@ -91,3 +91,16 @@ sources:
     claim: "外す前の pr-agent は pull_request の opened / reopened / ready_for_review と、/ で始まるコメント（/claude-review と /cursor-review を除く）でだけ起動する設定だった。push（synchronize）では起動しない"
     kind: manual
     note: "素材セッション（2026-11-06〜11-09）で確認した各リポの .github/workflows/pr_agent.yml（the-pr-agent/pr-agent v0.36.0）。対象は非公開リポを含むため URL は載せない"
+  - id: S14
+    claim: "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1 で Bash がサンドボックス内で動くようになり、socat が無いため gh が一切動かず、レビューが投稿されないままジョブは success になっていた（show_full_output で確認）。bubblewrap と socat を入れるステップを足して直した"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    # 公開リポに入れた同じ修正のコミット（2026-11-09）。メッセージに当時のログの観測が残っている
+    cmd: |
+      gh api "repos/${GH_OWNER}/claude-hub/commits/54b377b1" --jq '.commit.committer.date[0:10]'
+      gh api "repos/${GH_OWNER}/claude-hub/commits/54b377b1" --jq .commit.message | grep -cE 'socat not installed|ジョブは success|show_full_output'
+      gh api "repos/${GH_OWNER}/claude-hub/contents/.github/workflows/claude_review.yml?ref=54b377b1" --jq .content | base64 -d | grep -c 'apt-get install -y --no-install-recommends bubblewrap socat'
+    expect: |
+      2026-11-09
+      2
+      1
