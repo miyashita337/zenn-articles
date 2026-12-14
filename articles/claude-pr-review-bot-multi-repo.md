@@ -110,7 +110,7 @@ unset TOKEN
 
 ## Step 1: レビュー用の workflow を置く
 
-`.github/workflows/claude_review.yml` を置きます。9 リポのうち 8 リポは同じ内容です（残りの 1 リポは最初に main へ入れたもので、既存の指摘を Claude 自身に `gh api` で取らせていた一つ前の版のままです）。8 リポの版から、要点だけ抜き出すと以下です。`prompt` と `claude_args` は実物のままです。
+`.github/workflows/claude_review.yml` を置きます。9 リポのうち 8 リポは同じ内容です（残りの 1 リポは最初に main へ入れたもので、既存の指摘を Claude 自身に `gh api` で取らせていた一つ前の版のままです）。8 リポの版から、要点だけ抜き出すと以下です。`prompt` と `claude_args` は実物のままです。全文は、公開リポに入れた同じ版の [claude_review.yml](https://raw.githubusercontent.com/miyashita337/claude-hub/089d77ece5dd3534e049b52f118b590b482ef447/.github/workflows/claude_review.yml) で見られます。
 
 ```yaml
 name: Claude PR Review
@@ -200,7 +200,7 @@ jobs:
 
 最初は `/claude-review` とコメントしたときだけ動く手動起動にしていました。使ってみると、コミットのたびに自動で見てほしくなり、`pull_request` の `synchronize`（push）でも起動するように変えました。
 
-実際の workflow では手動起動も残していますが、起動条件が長くなるので上では省いています。実物では `on:` に `issue_comment` を足し、`if:` に「PR へのコメントで、本文が `/claude-review` で始まり、コメントした人と PR を作った人がどちらも OWNER / MEMBER / COLLABORATOR」という条件を `||` でつないでいます。PR 番号と base の SHA は、上のように `||` で両方のイベントに対応させています。コメントへのリアクションと、コメント本文を `.claude-review-focus.txt` に保存するステップも、手動起動用なので省きました。
+実際の workflow では手動起動も残していますが、起動条件が長くなるので上では省いています。実物では `on:` に `issue_comment` を足し、`if:` に「PR へのコメントで、本文が `/claude-review` で始まり、コメントした人と PR を作った人がどちらも OWNER / MEMBER / COLLABORATOR」という条件を `||` でつないでいます。PR 番号は、上のように `||` で両方のイベントに対応させています。base の SHA は `issue_comment` では空になるので、手動起動ではデフォルトブランチを checkout します。PR の向き先がデフォルトブランチ以外なら、周辺コードはデフォルトブランチのものを読むことになります。コメントへのリアクションと、コメント本文を `.claude-review-focus.txt` に保存するステップも、手動起動用なので省きました。
 
 push してから総評が投稿されるまでは約 50 秒でした。最初の PR は 3 回のレビューで must / should の指摘が 0 件になりました。Actions のログには換算額 $0.10 と出ますが、OAuth トークンで動いているのでサブスク枠の消費になり、請求は来ません。
 
