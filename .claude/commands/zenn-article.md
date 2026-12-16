@@ -131,7 +131,7 @@ for f in scripts/figures/<slug>-*.py; do n=${f##*-}; python3 "$f" && ls images/<
 # AC-9b
 grep -c -e "成立させる" -e "を成立する" -e "採った" -e "事実関係が" -e "記事の山場" articles/<slug>.md
 grep -c '^title: "# ' articles/<slug>.md
-grep -cE '^(> |- |\*\*)?(対象)?読者(\*\*)?(:|：)' articles/<slug>.md
+grep -cE '^(> |- )?(\*\*)?(対象)?読者(\*\*)?(:|：)' articles/<slug>.md
 # AC-10
 make -C ~/agent-base pre-git-check
 ```
