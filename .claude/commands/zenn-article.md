@@ -22,7 +22,8 @@ version: "1.0"
 - AI 関与の開示は**書かない**（既定。H5 で会長が変えたときだけ書く）
 - 文体・構成・NG 表現は `docs/style-guide.md` に従う。文体は「です・ます」（H6 で変更可）
 - PII は CLAUDE.md の規約どおり（ユーザー名 `user`、ホスト名 `hostname`、メール不記載）。`/Users/…` の絶対パス、17〜20 桁の ID、`_TOKEN` / `WEBHOOK` / `API_KEY` を含む文字列は書かない
-- 禁止表現: 「初心者向け」「ジュニアエンジニア向け」など読者を見下ろすラベル（memory: `feedback_no_junior_engineer_framing`）
+- 読者の 1 行（PR メモ）は本文に書かない。PR 説明に書く（`docs/style-guide.md` 8 章）
+- 記事作成中の不明点・矛盾・確認漏れは、都度 AskUserQuestion で聞く
 - frontmatter は `published: false` のまま PR を出す。`true` にするのは会長（Phase 7）
 - error loop（同一エラー 3 回）で停止して報告する。黙って別手段に切り替えない
 
@@ -65,7 +66,7 @@ Phase 1 の実測から候補を作り、`rules/general/option-presentation.md` 
 
 | ID | 質問 | 必須 | 候補の作り方 |
 |---|---|---|---|
-| H1 | 読者定義 1 行（誰の・どの反復的な損失を減らすか） | 必須 | Issue の案 + 実測から 2 案 |
+| H1 | 読者（3 要素）／持ち帰れるもの（A/B 番号） | 必須 | Issue の案 + 実測から 2 案以上。読者は「〈状況〉で〈目的〉したい人（前提：〈触ったことのある技術〉）」、持ち帰れるものは `docs/style-guide.md` 8.1 の A1〜A4 / B1〜B4 から |
 | H2 | なぜ書くか / なぜやったか（動機） | 必須 | Issue 背景・事業プランから 3〜4 案 |
 | H3 | どこで困ったか（一人称） | 必須 | 実測から 3〜4 案、複数選択 |
 | H4 | 何を失敗と見たか・次の一手 | 必須 | 実測から 3〜4 案 + 「失敗ではなく途中」 |
@@ -74,7 +75,7 @@ Phase 1 の実測から候補を作り、`rules/general/option-presentation.md` 
 | H7 | 公開範囲（repo 名・GitHub ID・金額・社名） | 必須 | 記事に出る固有名詞・金額をチェックリストにして「出してよいもの」を選ぶ |
 | H8 | タイトル最終案 | 任意 | 本文確定後に生成（issue-creation Step 1「題名は最後」） |
 
-回答が揃ったら `.hearings/<slug>.md` に保存する（質問・候補・回答・不採用候補・日時。git 管理外）。既に必須が揃った記録があれば Phase 2 は skip してよい。
+回答が揃ったら `.hearings/<slug>.md` に保存する（質問・候補・回答・不採用候補・日時。git 管理外）。既に必須が揃い、H1 の読者 3 要素と持ち帰れるもの（A/B 番号）がどちらも埋まった記録があるときだけ Phase 2 は skip してよい。
 
 ## Phase 3: AC 確定 [確認]
 
@@ -83,6 +84,8 @@ Phase 1 の実測から候補を作り、`rules/general/option-presentation.md` 
 ## Phase 4: 下書き
 
 - Claude が**全節**を書く。一人称節（H2〜H4）は回答の語をそのまま使い、先頭に `<!-- hearing:Hn -->`。回答に無い体験を創作しない
+- 「はじめに」相当の節（TL;DR を除いた最初の h2）に「この記事で分かること」を 2〜4 項目書く（`docs/style-guide.md` 4 章・8.3）。読者の 1 行は本文に書かない
+- PR メモ（読者／持ち帰れるもの＋引用）の下書きを `.hearings/<slug>.md` に書く。引用は `docs/style-guide.md` 8.5 の規則に従う
 - 数値段落の直後に `出典: …（Sxx）`
 - 図: フローは本文内 mermaid、数値グラフは `scripts/figures/<slug>-NN.py`（matplotlib、Agg、`Hiragino Sans`、データはインライン、出力 `images/<slug>/NN-*.png`）。図番号は読み順
 - H7 で「出さない」とした固有名詞・金額は本文にも yaml にも書かない
@@ -101,7 +104,7 @@ Phase 1 の実測から候補を作り、`rules/general/option-presentation.md` 
 | 7 | 非公開のまま | 1 |
 | 8 | Zenn パース | exit 0 |
 | 9 | 図の再現（記事が参照する全図） | exit 0（生成できない図が 1 つでもあれば exit 1） |
-| 9b | style-guide の NG 表現（本文 h1 は code block 内のコメントと区別できないため目視） | 0 / 0 |
+| 9b | style-guide の NG 表現・読者行の本文漏れ（本文 h1 は code block 内のコメントと区別できないため目視） | 0 / 0 / 0 |
 | 10 | pre-git-check | PASS |
 
 コマンドは表の外に置く（表の中では `|` を `\|` と書く必要があり、そのままコピーすると grep が何にもマッチせず素通りするため。PR #24 のレビューで判明）。`<slug>` を置き換えて実行する。
@@ -118,7 +121,7 @@ bash scripts/verify-sources.sh <slug>
 # AC-5
 bash hooks/lib/detect-pii.sh articles/<slug>.md sources/<slug>.yaml
 # AC-6
-grep -cE -e "初心者向け" -e "ジュニアエンジニア向け" -e "[0-9]{17,20}" -e "_TOKEN" -e "WEBHOOK" -e "/Users/" articles/<slug>.md sources/<slug>.yaml
+grep -cE -e "[0-9]{17,20}" -e "_TOKEN" -e "WEBHOOK" -e "/Users/" articles/<slug>.md sources/<slug>.yaml
 # AC-7
 grep -c "^published: false" articles/<slug>.md
 # AC-8
@@ -126,20 +129,34 @@ curl -sf localhost:8000/api/articles/<slug> | jq -e '.article.slug=="<slug>" and
 # AC-9
 for f in scripts/figures/<slug>-*.py; do n=${f##*-}; python3 "$f" && ls images/<slug>/${n%.py}-*.png || exit 1; done
 # AC-9b
-grep -c -e "成立させる" -e "を成立する" -e "採った" -e "事実関係が" -e "記事の山場" -e "初心者が挑む" articles/<slug>.md
+grep -c -e "成立させる" -e "を成立する" -e "採った" -e "事実関係が" -e "記事の山場" articles/<slug>.md
 grep -c '^title: "# ' articles/<slug>.md
+grep -cE '^(> |- )?(\*\*)?(対象)?読者(\*\*)?(:|：)' articles/<slug>.md
 # AC-10
 make -C ~/agent-base pre-git-check
 ```
 
 FAIL → 修正 → 再実行（3 回まで）。全 PASS 後、`npx zenn preview` を会長に見せる（`open http://localhost:8000/articles/<slug>`）。
 
+## 自己レビュー（should）
+
+Phase 5 の後に、`docs/style-guide.md` 8 章の基準で記事を見る。結果は should で、BLOCK しない。修正案は作らずに聞く形で会長に伝える。
+
+| 観点 | should になる条件 | 基準 |
+|---|---|---|
+| 持ち帰れるもの | 本文から引用できる A/B が 0 件 | 8.1・8.5 |
+| PR メモ引用の実在 | `.hearings/<slug>.md` の PR メモの引用が本文に無い | 8.5 |
+| 読者 | PR メモの読者 3 要素のどれかが空 | 8.2 |
+| この記事で分かること | 「はじめに」相当の節に無い、2〜4 項目でない、項目と本文見出しが対応しない | 8.3 |
+| 環境 | 体験記で環境・バージョン・数値が無い | 8.4 |
+| 連載 | 途中回も 1 本ずつ判定し、0 件なら前後の回へのつなぎを聞く | 8.5 |
+
 ## Phase 6: commit / PR [確認]
 
 - 対象ファイルを**個別に** `git add`（`git add .` 禁止）: 記事・`images/<slug>/`・`sources/<slug>.yaml`・`scripts/figures/<slug>-*.py`
 - commit message は Conventional Commits、日本語、**backtick / `$(` / 改行を含めない**
 - 会長の OK を得てから push（pre-push hook が PII を検査する）
-- `gh pr create --base main --title "..." --body-file <file>`。本文: `Refs #N`（Closes にしない。公開は会長作業）、ヒアリング要約（質問 ID と採用候補のみ。生の回答は書かない）、AC 表、`verify-sources.sh` の結果表
+- `gh pr create --base main --title "..." --body-file <file>`。本文: `Refs #N`（Closes にしない。公開は会長作業）、PR メモ（読者／持ち帰れるもの＋引用。`.hearings/<slug>.md` の下書きを転記。H7 で「出さない」とした固有名詞・金額は書かない）、ヒアリング要約（質問 ID と採用候補のみ。生の回答は書かない）、AC 表、`verify-sources.sh` の結果表
 - 会長の判断で Issue 本文と違う決定をした場合（例: 金額を伏せた）は PR 本文に明記して逆転可能にする
 
 ## Phase 7: 会長レビュー → 公開（Claude は指示待ち）
@@ -151,5 +168,5 @@ FAIL → 修正 → 再実行（3 回まで）。全 PASS 後、`npx zenn previe
 ## 再入
 
 - `articles/<slug>.md` がある: Phase 1 は `verify-sources.sh` の再実行のみ
-- `.hearings/<slug>.md` に必須（H1〜H5, H7）が揃っている: Phase 2 は skip
+- `.hearings/<slug>.md` に必須（H1〜H5, H7）が揃い、H1 の読者 3 要素と持ち帰れるもの（A/B 番号）がどちらも埋まっている: Phase 2 は skip（このときだけ）
 - PR がある: Phase 6 は `git push` と PR 本文更新のみ
