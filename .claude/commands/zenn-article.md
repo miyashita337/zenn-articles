@@ -156,7 +156,7 @@ Phase 5 の後に、`docs/style-guide.md` 8 章の基準で記事を見る。結
 - 対象ファイルを**個別に** `git add`（`git add .` 禁止）: 記事・`images/<slug>/`・`sources/<slug>.yaml`・`scripts/figures/<slug>-*.py`
 - commit message は Conventional Commits、日本語、**backtick / `$(` / 改行を含めない**
 - 会長の OK を得てから push（pre-push hook が PII を検査する）
-- `gh pr create --base main --title "..." --body-file <file>`。本文: `Refs #N`（Closes にしない。公開は会長作業）、PR メモ（読者／持ち帰れるもの＋引用。`.hearings/<slug>.md` の下書きを転記）、ヒアリング要約（質問 ID と採用候補のみ。生の回答は書かない）、AC 表、`verify-sources.sh` の結果表
+- `gh pr create --base main --title "..." --body-file <file>`。本文: `Refs #N`（Closes にしない。公開は会長作業）、PR メモ（読者／持ち帰れるもの＋引用。`.hearings/<slug>.md` の下書きを転記。H7 で「出さない」とした固有名詞・金額は書かない）、ヒアリング要約（質問 ID と採用候補のみ。生の回答は書かない）、AC 表、`verify-sources.sh` の結果表
 - 会長の判断で Issue 本文と違う決定をした場合（例: 金額を伏せた）は PR 本文に明記して逆転可能にする
 
 ## Phase 7: 会長レビュー → 公開（Claude は指示待ち）
