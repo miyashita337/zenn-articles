@@ -229,3 +229,33 @@ sources:
     expect: |
       が別用途の値で入っている
       片方でも欠けたら上げずに exit 1
+  - id: S25
+    claim: "実際の検証スクリプトは、cloud/ や state/ を読めないことを、存在しない確認用キーや、当時まだ無かった history.jsonl の get-object で試していた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 5d74c78:scripts/transcript-s3-check.sh | sed -n '/^    pc)/,/;;/p;/^    cloud)/,/;;/p' | grep 'expect_denied get' | sed 's/^ *//'
+      git show 5d74c78:scripts/transcript-s3-check.sh | grep -oE 'local probe="_probe/[a-z0-9-]+'
+      gh api 'repos/{owner}/{repo}/issues/comments/6594596336' --jq .body | grep -oE 'は S3 に無かったため初回として空から開始'
+    expect: |
+      expect_denied get "cloud/${probe}"
+      expect_denied get "state/history.jsonl"
+      expect_denied get "cloud/${probe}"
+      local probe="_probe/transcript-s3-check-
+      は S3 に無かったため初回として空から開始
+  - id: S26
+    claim: "PC のアップロードは、S3 の一覧と、HeadObject で読むメタデータの元ファイルの sha256 を手元と比べて、違うものだけを上げる"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show c374699:scripts/transcript-s3-upload.sh | grep -oE '元ファイルの sha256 を S3 のメタデータ source-sha256（HeadObject）と比べ、違えば上げる|開始時に ListObjectsV2\(local/\) で S3 にあるキーを一覧する'
+    expect: |
+      開始時に ListObjectsV2(local/) で S3 にあるキーを一覧する
+      元ファイルの sha256 を S3 のメタデータ source-sha256（HeadObject）と比べ、違えば上げる
+  - id: S27
+    claim: "クラウドの定期実行は、毎週日曜 10:21 の予定で登録し直してあった（初回 11/8）"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '毎週日曜 10:21 JST、初回 11/8'
+    expect: "毎週日曜 10:21 JST、初回 11/8"
