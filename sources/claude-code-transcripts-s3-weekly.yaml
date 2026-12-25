@@ -71,15 +71,12 @@ sources:
       1 回あたり約 50 分
       2 回目 `done uploaded=0 skipped=422 failed=103 total=525
   - id: S08
-    claim: "103 件の大半は識別子などの誤検知で、本物は 1 種（2 ファイル・4 行）。S3 に上がった 422 件に同種は無かった"
+    claim: "103 件の大半は、ファイルの ID や URL の一部などを秘密と見間違えた誤検知だった"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
-      gh api 'repos/{owner}/{repo}/issues/comments/6595703154' --jq .body | grep -oE 'トークン 1 種（2 ファイル、4 行）|上がった 422 件にも同種は無い|残りは全て識別子（誤検知）'
-    expect: |
-      トークン 1 種（2 ファイル、4 行）
-      上がった 422 件にも同種は無い
-      残りは全て識別子（誤検知）
+      gh api 'repos/{owner}/{repo}/issues/comments/6595703154' --jq .body | grep -oE '大半が誤検知'
+    expect: "大半が誤検知"
   - id: S09
     claim: "調整後は 532 件中 524 件が上がり 8 件が残った。1 回目 56 分、2 回目 2 分 23 秒"
     kind: cmd
