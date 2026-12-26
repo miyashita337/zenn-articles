@@ -3,7 +3,7 @@ title: "Claude Code の会話記録を S3 に集めて、AWS のキーを用途�
 emoji: "🗝️"
 type: "tech"
 topics: ["claudecode", "aws", "s3", "iam", "個人開発"]
-published: false
+published: true
 ---
 
 ## TL;DR
