@@ -41,17 +41,17 @@ sources:
       約 3,300 件 | $0.00037 / 1,000 件 | 約 $0.001
       約 $0.2（約 30 円）
   - id: S05
-    claim: "IAM は PC 用（local/ に Put・Get・List）、クラウド用（cloud/ に Put のみ）、週次用（全体の Get・List と history 1 ファイルの Put）の 3 本で始めた"
+    claim: "IAM は PC 用（local/ に Put・Get、List は prefix が local/ のときだけ）、クラウド用（cloud/ に Put のみ）、週次用（全体の Get・List と history 1 ファイルの Put）の 3 本で始めた"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
-      for f in pc cloud weekly; do echo "$f $(git show 894852f:templates/transcript-s3/iam-$f.json | jq -c '[.Statement[] | [([.Action] | flatten | join("+")), (.Resource | split("__")[-1])]]')"; done
+      for f in pc cloud weekly; do echo "$f $(git show 894852f:templates/transcript-s3/iam-$f.json | jq -c '[.Statement[] | [.Effect, ([.Action] | flatten | join("+")), (.Resource | split("__")[-1]), (.Condition // {})]]')"; done
     expect: |
-      pc [["s3:PutObject+s3:GetObject","/local/*"],["s3:ListBucket",""]]
-      cloud [["s3:PutObject","/cloud/*"]]
-      weekly [["s3:ListBucket",""],["s3:GetObject","/*"],["s3:PutObject","/state/history.jsonl"]]
+      pc [["Allow","s3:PutObject+s3:GetObject","/local/*",{}],["Allow","s3:ListBucket","",{"StringLike":{"s3:prefix":"local/*"}}]]
+      cloud [["Allow","s3:PutObject","/cloud/*",{}]]
+      weekly [["Allow","s3:ListBucket","",{}],["Allow","s3:GetObject","/*",{}],["Allow","s3:PutObject","/state/history.jsonl",{}]]
   - id: S06
-    claim: "各キーで許可外の操作を試し、設定 8 項目・PC 用 9 項目・クラウド用 5 項目・週次用 5 項目がすべて PASS"
+    claim: "バケットの設定 8 項目と、各キーの操作（PC 用は許可 2・拒否 7 の計 9、クラウド用は拒否 5、週次用は拒否 5）がすべて PASS"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
@@ -169,7 +169,7 @@ sources:
       2
       `aws *` の deny はそのまま
   - id: S18
-    claim: "Web からは 2026-12-13 に local/ の一覧 863 行を読めた。同じキーで許可外の操作は 10 項目すべて期待どおり"
+    claim: "Web からは 2026-12-13 に local/ の一覧 863 行を読めた。同じキーで、許可した 2 操作と拒否されるはずの 8 操作の計 10 項目がすべて期待どおり"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
