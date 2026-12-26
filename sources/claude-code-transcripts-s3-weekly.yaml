@@ -114,19 +114,6 @@ sources:
     cmd: |
       gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '10:21 開始、終了コード 0、1805 秒、取得 約 430 件'
     expect: "10:21 開始、終了コード 0、1805 秒、取得 約 430 件"
-  - id: S15
-    claim: "2026-11-03 の夜、クラウド分（cloud/）には 11-02 の 2 件しか無かった。SessionStart で aws CLI が無いときだけ入れるフックを足し、uploaded=1 を確認した。原因のキャッシュ説は未確認のまま"
-    kind: cmd
-    cwd: "$AGENT_BASE_DIR"
-    cmd: |
-      gh issue list --state all --search 'created:2026-11-03T13:08:08Z' --json body --jq '.[].body' | grep -oE 'には 11/2 の 2 件しか無い|と推測（未確認）'
-      gh api 'repos/{owner}/{repo}/issues/comments/6604795826' --jq .body | grep -oE '再現も否定もできていません'
-      gh api 'repos/{owner}/{repo}/issues/comments/6605175032' --jq .body | grep -oE '13:32:30Z done: uploaded=1 failed=0'
-    expect: |
-      には 11/2 の 2 件しか無い
-      と推測（未確認）
-      再現も否定もできていません
-      13:32:30Z done: uploaded=1 failed=0
   - id: S17
     claim: "2026-12-07 に、読み取りだけのスクリプト（ls / cat / get、local/ 限定）を Claude Code に許可した。aws の deny は残した。同日 Web 用に読み取り専用キー（4 本目）を足した"
     kind: cmd
