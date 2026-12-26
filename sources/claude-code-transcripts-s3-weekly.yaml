@@ -7,15 +7,12 @@ citations_note: "非公開の作業ログが出典で、読者がたどれない
 measured_at: "2026-12-25"
 sources:
   - id: S01
-    claim: "PC での週次集計は約 27 分かかり、メモリも足りなかった。クラウドのセッションには自分の会話記録 1 件しか無く、指標はすべて 0 になった"
+    claim: "PC での週次集計は約 27 分かかった"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
-      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE 'PC 上で約 27 分かかり、メモリも食う|自分自身の会話記録 1 件しか無く|指標はすべて 0 になった'
-    expect: |
-      PC 上で約 27 分かかり、メモリも食う
-      自分自身の会話記録 1 件しか無く
-      指標はすべて 0 になった
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE 'PC 上で約 27 分かかり'
+    expect: "PC 上で約 27 分かかり"
   - id: S02
     claim: "2026-11-08（日）は PC がスリープしていて、PC の週次は 10:00 ではなく 17:19 に走った。クラウドは予定どおり 10:21 に動いた"
     kind: cmd
@@ -117,23 +114,6 @@ sources:
     cmd: |
       gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '10:21 開始、終了コード 0、1805 秒、取得 約 430 件'
     expect: "10:21 開始、終了コード 0、1805 秒、取得 約 430 件"
-  - id: S13
-    claim: "2026-11-08 の 1 回目の比較で、turns の合計は PC 6,863・クラウド 5,140（-25.1%）、output は -29.7%。目標の 1% 以内は未達"
-    kind: cmd
-    cwd: "$AGENT_BASE_DIR"
-    cmd: |
-      gh api 'repos/{owner}/{repo}/issues/comments/6722681286' --jq .body | grep -E '^\| \*\*合計'
-    expect: "| **合計** | **6863** | **5140** | **-25.1%** | **10,526,150** | **7,400,265** | **-29.7%** |"
-  - id: S14
-    claim: "2 週並行の比較は最後まで行わず、2026-12-04 に PC と Mac の週次を止めてクラウドに一本化した"
-    kind: cmd
-    cwd: "$AGENT_BASE_DIR"
-    cmd: |
-      gh api 'repos/{owner}/{repo}/commits/f3aa836/pulls' --jq '.[0] | (.merged_at[0:10]), .body' | grep -oE '^2026-12-04$|は実施していない。比べる前に PC 側を止めることを、ユーザーが判断した|PC と Mac が古いコードで投稿し続けていたこと'
-    expect: |
-      2026-12-04
-      は実施していない。比べる前に PC 側を止めることを、ユーザーが判断した
-      PC と Mac が古いコードで投稿し続けていたこと
   - id: S15
     claim: "2026-11-03 の夜、クラウド分（cloud/）には 11-02 の 2 件しか無かった。SessionStart で aws CLI が無いときだけ入れるフックを足し、uploaded=1 を確認した。原因のキャッシュ説は未確認のまま"
     kind: cmd
