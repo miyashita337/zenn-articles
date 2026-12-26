@@ -1,0 +1,268 @@
+# 記事 articles/claude-code-transcripts-s3-weekly.md の出典宣言。
+# 再検証: AGENT_BASE_DIR=<仕組みを置いたリポの clone> bash scripts/verify-sources.sh claude-code-transcripts-s3-weekly
+# リポ名と Issue / PR 番号は書かない（ヒアリングでの決定）。記録は作成時刻・commit・コメント ID で引く。gh api の {owner}/{repo} は cwd の clone から補われる。
+slug: claude-code-transcripts-s3-weekly
+measured_at: "2026-12-25"
+sources:
+  - id: S01
+    claim: "PC での週次集計は約 27 分かかり、メモリも足りなかった。クラウドのセッションには自分の会話記録 1 件しか無く、指標はすべて 0 になった"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE 'PC 上で約 27 分かかり、メモリも食う|自分自身の会話記録 1 件しか無く|指標はすべて 0 になった'
+    expect: |
+      PC 上で約 27 分かかり、メモリも食う
+      自分自身の会話記録 1 件しか無く
+      指標はすべて 0 になった
+  - id: S02
+    claim: "2026-11-08（日）は PC がスリープしていて、PC の週次は 10:00 ではなく 17:19 に走った。クラウドは予定どおり 10:21 に動いた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '10:00 ではなく 17:19 に遅れて走った。クラウドのルーティンは予定どおり 10:21 に動いた'
+    expect: "10:00 ではなく 17:19 に遅れて走った。クラウドのルーティンは予定どおり 10:21 に動いた"
+  - id: S03
+    claim: "2026-11-01 時点の PC で、直近 7 日分は 174 ファイル・534 MB"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '直近 7 日分 = 174 ファイル・534 MB'
+    expect: "直近 7 日分 = 174 ファイル・534 MB"
+  - id: S04
+    claim: "月額の試算は約 0.2 ドル（約 30 円）。保管 約 8 GB で約 $0.20、PUT 約 $0.01、GET・HEAD 約 $0.001、転送 $0。保存期間 90 日・1 ドル 150 円が前提"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '約 8 GB \| \$0.025 / GB・月 \| 約 \$0.20|約 1,600 件 \| \$0.0047 / 1,000 件 \| 約 \$0.01|約 3,300 件 \| \$0.00037 / 1,000 件 \| 約 \$0.001|約 \$0.2（約 30 円）|1 ドル 150 円'
+    expect: |
+      1 ドル 150 円
+      約 8 GB | $0.025 / GB・月 | 約 $0.20
+      約 1,600 件 | $0.0047 / 1,000 件 | 約 $0.01
+      約 3,300 件 | $0.00037 / 1,000 件 | 約 $0.001
+      約 $0.2（約 30 円）
+  - id: S05
+    claim: "IAM は PC 用（local/ に Put・Get、List は prefix が local/ のときだけ）、クラウド用（cloud/ に Put のみ）、週次用（全体の Get・List と history 1 ファイルの Put）の 3 本で始めた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      for f in pc cloud weekly; do echo "$f $(git show 894852f:templates/transcript-s3/iam-$f.json | jq -c '[.Statement[] | [.Effect, ([.Action] | flatten | join("+")), (.Resource | split("__")[-1]), (.Condition // {})]]')"; done
+    expect: |
+      pc [["Allow","s3:PutObject+s3:GetObject","/local/*",{}],["Allow","s3:ListBucket","",{"StringLike":{"s3:prefix":"local/*"}}]]
+      cloud [["Allow","s3:PutObject","/cloud/*",{}]]
+      weekly [["Allow","s3:ListBucket","",{}],["Allow","s3:GetObject","/*",{}],["Allow","s3:PutObject","/state/history.jsonl",{}]]
+  - id: S06
+    claim: "バケットの設定 8 項目と、各キーの操作（PC 用は許可 2・拒否 7 の計 9、クラウド用は拒否 5、週次用は拒否 5）がすべて PASS"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6559545959' --jq .body | grep -oE '[0-9]+ PASS / 0 FAIL'
+    expect: |
+      8 PASS / 0 FAIL
+      9 PASS / 0 FAIL
+      5 PASS / 0 FAIL
+      5 PASS / 0 FAIL
+  - id: S07
+    claim: "PC の初回全量は 525 件中 422 件が S3 に上がり、103 件が伏せ漏れ検査で止まった。2 回目は Put 0 件。1 回あたり約 50 分"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6569632085' --jq .body | grep -oE 'done uploaded=(333|0) skipped=[0-9]+ failed=103 total=525`（|2 回目 `done uploaded=0 skipped=422 failed=103 total=525|1 回あたり約 50 分' | sort -u
+    expect: |
+      1 回あたり約 50 分
+      2 回目 `done uploaded=0 skipped=422 failed=103 total=525
+  - id: S08
+    claim: "103 件の大半は、ファイルの ID や URL の一部などを秘密と見間違えた誤検知だった"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6595703154' --jq .body | grep -oE '大半が誤検知'
+    expect: "大半が誤検知"
+  - id: S09
+    claim: "調整後は 532 件中 524 件が上がり 8 件が残った。1 回目 56 分、2 回目 2 分 23 秒"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6598201748' --jq .body | grep -E '^\| [12] \|'
+    expect: |
+      | 1 | `uploaded=101 skipped=423 failed=8 total=532` | 56 分 | 524 | 532 |
+      | 2 | `uploaded=0 skipped=524 failed=8 total=532` | 2 分 23 秒 | 524 | 532 |
+  - id: S10
+    claim: "スパイクでは 424 件・673 MB を aws s3 sync で 23 秒、元 mtime の復元（16 並列）125 秒、集計は最悪ケースで 136.9 秒・最大 RSS 1,410.5 MB。4 vCPU / 16 GB RAM"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6593747145' --jq .body | grep -oE '424 件 / 673 MB を 23 秒|16 並列） \| 423 件を 125 秒|136.9 s \| 1,410.5 MB|4 vCPU / 16 GB RAM|27.0 s \| 499.8 MB'
+    expect: |
+      424 件 / 673 MB を 23 秒
+      16 並列） | 423 件を 125 秒
+      4 vCPU / 16 GB RAM
+      27.0 s | 499.8 MB
+      136.9 s | 1,410.5 MB
+  - id: S11
+    claim: "本番のスクリプトは 1 件ずつ取得するため、424 件で 1,079 秒（約 18 分）かかった"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6594596336' --jq .body | grep -oE '所要 1079 秒|取得 424 件（local=422, cloud=2）|逐次実行しているのが原因'
+    expect: |
+      取得 424 件（local=422, cloud=2）
+      所要 1079 秒
+      逐次実行しているのが原因
+  - id: S12
+    claim: "2026-11-08 の初回自動実行は 10:21 開始・終了コード 0・1,805 秒・約 430 件"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '10:21 開始、終了コード 0、1805 秒、取得 約 430 件'
+    expect: "10:21 開始、終了コード 0、1805 秒、取得 約 430 件"
+  - id: S13
+    claim: "2026-11-08 の 1 回目の比較で、turns の合計は PC 6,863・クラウド 5,140（-25.1%）、output は -29.7%。目標の 1% 以内は未達"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6722681286' --jq .body | grep -E '^\| \*\*合計'
+    expect: "| **合計** | **6863** | **5140** | **-25.1%** | **10,526,150** | **7,400,265** | **-29.7%** |"
+  - id: S14
+    claim: "2 週並行の比較は最後まで行わず、2026-12-04 に PC と Mac の週次を止めてクラウドに一本化した"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/commits/f3aa836/pulls' --jq '.[0] | (.merged_at[0:10]), .body' | grep -oE '^2026-12-04$|は実施していない。比べる前に PC 側を止めることを、ユーザーが判断した|PC と Mac が古いコードで投稿し続けていたこと'
+    expect: |
+      2026-12-04
+      は実施していない。比べる前に PC 側を止めることを、ユーザーが判断した
+      PC と Mac が古いコードで投稿し続けていたこと
+  - id: S15
+    claim: "2026-11-03 の夜、クラウド分（cloud/）には 11-02 の 2 件しか無かった。SessionStart で aws CLI が無いときだけ入れるフックを足し、uploaded=1 を確認した。原因のキャッシュ説は未確認のまま"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-03T13:08:08Z' --json body --jq '.[].body' | grep -oE 'には 11/2 の 2 件しか無い|と推測（未確認）'
+      gh api 'repos/{owner}/{repo}/issues/comments/6604795826' --jq .body | grep -oE '再現も否定もできていません'
+      gh api 'repos/{owner}/{repo}/issues/comments/6605175032' --jq .body | grep -oE '13:32:30Z done: uploaded=1 failed=0'
+    expect: |
+      には 11/2 の 2 件しか無い
+      と推測（未確認）
+      再現も否定もできていません
+      13:32:30Z done: uploaded=1 failed=0
+  - id: S16
+    claim: "ユーザー設定用スニペットの SessionStart コマンドが &; で bash の構文エラーになり、2026-11-06 に ( ) で包んで直した"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git log -1 --format=%cs 8ce5553
+      git show 8ce5553 -- docs/transcript-cloud-upload.md | grep -cE '^\+.*\(nohup bash .*2>&1 &\)'
+    expect: |
+      2026-11-06
+      1
+  - id: S17
+    claim: "2026-12-07 に、読み取りだけのスクリプト（ls / cat / get、local/ 限定）を Claude Code に許可した。aws の deny は残した。同日 Web 用に読み取り専用キー（4 本目）を足した"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git log -1 --format=%cs 23486b2; git log -1 --format=%cs 5d74c78
+      git show 5d74c78:settings.json | jq -r '[.permissions.allow[] | select(test("transcript-s3-read"))] | length'
+      gh api 'repos/{owner}/{repo}/commits/23486b2/pulls' --jq '.[0].body' | grep -oE '`aws \*` の deny はそのまま'
+    expect: |
+      2026-12-07
+      2026-12-07
+      2
+      `aws *` の deny はそのまま
+  - id: S18
+    claim: "Web からは 2026-12-13 に local/ の一覧 863 行を読めた。同じキーで、許可した 2 操作と拒否されるはずの 8 操作の計 10 項目がすべて期待どおり"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/7669188974' --jq .body | grep -oE '863 行すべて|10 PASS / 0 FAIL'
+    expect: |
+      863 行すべて
+      10 PASS / 0 FAIL
+  - id: S19
+    claim: "2026-12-04 に保存期間の雛形を 90 日から 360 日に変えた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git log -1 --format=%cs 894852f
+      git show 894852f^:templates/transcript-s3/lifecycle.json | jq -c '[.Rules[].Expiration.Days]'
+      git show 894852f:templates/transcript-s3/lifecycle.json | jq -c '[.Rules[].Expiration.Days]'
+    expect: |
+      2026-12-04
+      [90,90]
+      [360,360]
+  - id: S20
+    claim: "2026-11-02、クラウド環境に誤って PC 用のキーを入れていたとき、アップロードは AccessDenied で止まった。クラウド用に差し替えると成功した"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh api 'repos/{owner}/{repo}/issues/comments/6579083434' --jq .body | grep -oE '`AccessDenied`（設計どおりの拒否）。cloud 用キーに差し替えて再試行で成功'
+    expect: "`AccessDenied`（設計どおりの拒否）。cloud 用キーに差し替えて再試行で成功"
+  - id: S21
+    claim: "読み取りスクリプトは、最初の版のあと、環境変数の AWS キーと接続先を無視する修正と、相対パスの許可を外す修正を経てマージされた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      for c in f523811 a0fe8ab; do gh api "repos/{owner}/{repo}/commits/$c" --jq '.commit.message' | grep -oE 'はプロファイルより優先されるため|どのリポジトリでも同名ファイルを置けば無確認で実行できるため'; done
+    expect: |
+      はプロファイルより優先されるため
+      どのリポジトリでも同名ファイルを置けば無確認で実行できるため
+  - id: S22
+    claim: "Claude Code の権限ルールは deny → ask → allow の順に見る。Bash(aws *) を deny すると、狭い allow で例外は作れない。Bash のルールはプログラムを囲うセキュリティ境界ではない"
+    kind: manual
+    note: |
+      https://code.claude.com/docs/en/permissions を 2026-12-25 に取得。
+      "Rules are evaluated in order: deny, then ask, then allow."
+      "A broad deny rule like `Bash(aws *)` blocks every matching call, including calls that also match a narrower allow rule like `Bash(aws s3 ls)`. An allow rule can't carve an exception out of a deny rule."
+      "a deny or ask rule covers the invocation Claude usually produces and isn't a security boundary around the program."
+  - id: S23
+    claim: "存在しないキーの GetObject は、s3:ListBucket があれば 404、無ければ 403 を返す"
+    kind: manual
+    note: |
+      https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html を 2026-12-25 に取得。
+      "If you have the s3:ListBucket permission on the bucket, Amazon S3 returns an HTTP status code 404 Not Found error."
+      "If you don't have the s3:ListBucket permission, Amazon S3 returns an HTTP status code 403 Access Denied error."
+  - id: S24
+    claim: "クラウド環境には別用途の AWS_* が既に入っていたため、専用の名前の環境変数にキーを置き、片方でも欠けたら止まるようにした"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 5d74c78:docs/transcript-cloud-upload.md | grep -oE 'が別用途の値で入っている|片方でも欠けたら上げずに exit 1'
+    expect: |
+      が別用途の値で入っている
+      片方でも欠けたら上げずに exit 1
+  - id: S25
+    claim: "実際の検証スクリプトは、cloud/ や state/ を読めないことを、存在しない確認用キーや、当時まだ無かった history.jsonl の get-object で試していた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 5d74c78:scripts/transcript-s3-check.sh | sed -n '/^    pc)/,/;;/p;/^    cloud)/,/;;/p' | grep 'expect_denied get' | sed 's/^ *//'
+      git show 5d74c78:scripts/transcript-s3-check.sh | grep -oE 'local probe="_probe/[a-z0-9-]+'
+      gh api 'repos/{owner}/{repo}/issues/comments/6594596336' --jq .body | grep -oE 'は S3 に無かったため初回として空から開始'
+    expect: |
+      expect_denied get "cloud/${probe}"
+      expect_denied get "state/history.jsonl"
+      expect_denied get "cloud/${probe}"
+      local probe="_probe/transcript-s3-check-
+      は S3 に無かったため初回として空から開始
+  - id: S26
+    claim: "PC のアップロードは、S3 の一覧と、HeadObject で読むメタデータの元ファイルの sha256 を手元と比べて、違うものだけを上げる"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show c374699:scripts/transcript-s3-upload.sh | grep -oE '元ファイルの sha256 を S3 のメタデータ source-sha256（HeadObject）と比べ、違えば上げる|開始時に ListObjectsV2\(local/\) で S3 にあるキーを一覧する'
+    expect: |
+      開始時に ListObjectsV2(local/) で S3 にあるキーを一覧する
+      元ファイルの sha256 を S3 のメタデータ source-sha256（HeadObject）と比べ、違えば上げる
+  - id: S27
+    claim: "クラウドの定期実行は、毎週日曜 10:21 の予定で登録し直してあった（初回 11/8）"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '毎週日曜 10:21 JST、初回 11/8'
+    expect: "毎週日曜 10:21 JST、初回 11/8"
+  - id: S28
+    claim: "2026-12-26、読み取り専用キーで cloud/ に実在するファイルに aws s3 cp をかけると、HeadObject が 403 Forbidden で拒否された"
+    kind: manual
+    note: |
+      オーナーが 2026-12-26 に Mac で実行した結果の報告による（バケット名・ファイル名は控えない）。アップロード用のクラウドキーでは試していない。
+      HeadObject に必要な権限: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
+      "To use HEAD, you must have the s3:GetObject permission."
