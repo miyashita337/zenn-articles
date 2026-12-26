@@ -259,3 +259,10 @@ sources:
     cmd: |
       gh issue list --state all --search 'created:2026-11-01T05:24:59Z' --json body --jq '.[].body' | grep -oE '毎週日曜 10:21 JST、初回 11/8'
     expect: "毎週日曜 10:21 JST、初回 11/8"
+  - id: S28
+    claim: "2026-12-26、読み取り専用キーで cloud/ に実在するファイルに aws s3 cp をかけると、HeadObject が 403 Forbidden で拒否された"
+    kind: manual
+    note: |
+      オーナーが 2026-12-26 に Mac で実行した結果の報告による（バケット名・ファイル名は控えない）。アップロード用のクラウドキーでは試していない。
+      HeadObject に必要な権限: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
+      "To use HEAD, you must have the s3:GetObject permission."
