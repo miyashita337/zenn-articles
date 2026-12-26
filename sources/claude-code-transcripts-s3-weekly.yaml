@@ -2,6 +2,8 @@
 # 再検証: AGENT_BASE_DIR=<仕組みを置いたリポの clone> bash scripts/verify-sources.sh claude-code-transcripts-s3-weekly
 # リポ名と Issue / PR 番号は書かない（ヒアリングでの決定）。記録は作成時刻・commit・コメント ID で引く。gh api の {owner}/{repo} は cwd の clone から補われる。
 slug: claude-code-transcripts-s3-weekly
+citations_in_article: false
+citations_note: "非公開の作業ログが出典で、読者がたどれないため本文に出典行を置かない（オーナー判断、2026-12-26 の文章レビュー）。公開ドキュメントの S22・S23 は本文にリンクを置く"
 measured_at: "2026-12-25"
 sources:
   - id: S01
@@ -62,7 +64,7 @@ sources:
       5 PASS / 0 FAIL
       5 PASS / 0 FAIL
   - id: S07
-    claim: "PC の初回全量は 525 件中 422 件が S3 に上がり、103 件が伏せ漏れ検査で止まった。2 回目は Put 0 件。1 回あたり約 50 分"
+    claim: "PC の初回全量は 525 件中 422 件が S3 に上がり、103 件が機密情報の検査で止まった。2 回目は Put 0 件。1 回あたり約 50 分"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
@@ -145,16 +147,6 @@ sources:
       と推測（未確認）
       再現も否定もできていません
       13:32:30Z done: uploaded=1 failed=0
-  - id: S16
-    claim: "ユーザー設定用スニペットの SessionStart コマンドが &; で bash の構文エラーになり、2026-11-06 に ( ) で包んで直した"
-    kind: cmd
-    cwd: "$AGENT_BASE_DIR"
-    cmd: |
-      git log -1 --format=%cs 8ce5553
-      git show 8ce5553 -- docs/transcript-cloud-upload.md | grep -cE '^\+.*\(nohup bash .*2>&1 &\)'
-    expect: |
-      2026-11-06
-      1
   - id: S17
     claim: "2026-12-07 に、読み取りだけのスクリプト（ls / cat / get、local/ 限定）を Claude Code に許可した。aws の deny は残した。同日 Web 用に読み取り専用キー（4 本目）を足した"
     kind: cmd
@@ -266,3 +258,11 @@ sources:
       オーナーが 2026-12-26 に Mac で実行した結果の報告による（バケット名・ファイル名は控えない）。アップロード用のクラウドキーでは試していない。
       HeadObject に必要な権限: https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html
       "To use HEAD, you must have the s3:GetObject permission."
+  - id: S29
+    claim: "読み取り専用キーは local/ の Get と、prefix が local/ のときの List だけ。PC 用から Put を外したもの"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 5d74c78:templates/transcript-s3/iam-web-read.json | jq -c '[.Statement[] | [.Effect, ([.Action] | flatten | join("+")), (.Resource | split("__")[-1]), (.Condition // {})]]'
+    expect: |
+      [["Allow","s3:GetObject","/local/*",{}],["Allow","s3:ListBucket","",{"StringLike":{"s3:prefix":"local/*"}}]]
