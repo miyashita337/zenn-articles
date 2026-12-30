@@ -1,0 +1,64 @@
+# 記事 articles/claude-code-startup-context-breakdown.md の出典宣言。
+# 再検証: bash scripts/verify-sources.sh claude-code-startup-context-breakdown
+# 素材は 2026-12-15〜12-29 の作業セッションの会話記録（非公開）。自動再実行できないため全件 kind: manual。
+slug: claude-code-startup-context-breakdown
+measured_at: "2026-12-29"
+citations_in_article: false
+citations_note: "出典が非公開の会話記録で読者が追えないため、本文に出典行を置かない。この yaml は PR 添付の検証記録"
+sources:
+  - id: S01
+    claim: "対話セッションの起動時は 102,886 トークン。項目ごとの推定内訳は rules 33,600 / 組み込みツール 19,400 / skill 一覧 13,200 / MCP ツール 7,200 / システムプロンプト 6,800 / CLAUDE.md 6,800 / ツール名一覧 6,700 / MCP 案内文 4,700 / agent 一覧 3,400 / hook 1,500 / その他 3,600。推定合計は実測の 104%"
+    kind: manual
+    note: "12/15 の Windows の対話セッションを内訳スクリプトで集計。モデルと Claude Code のバージョンは記録に見つからない"
+  - id: S02
+    claim: "空のフォルダの claude -p で、設定を外した状態 29,398 / 普段の設定 85,660（差 56,262）"
+    kind: manual
+    note: "12/16 に各 1 回。Windows、Claude Code 2.1.348、claude-fable-5-2。設定を外した状態で何が載ったかの中身は未確認"
+  - id: S03
+    claim: "使用率は 1 時間で 60% 台後半。compact で 274,673 → 119,727"
+    kind: manual
+    note: "12/15 の会話記録の usage の集計"
+  - id: S04
+    claim: "rules を全部外した claude -p でも 52,738"
+    kind: manual
+    note: "12/15 の実測"
+  - id: S05
+    claim: "目標は合計の半分以下から、変えられる項目の合計 75,600 → 50,000 以下（初稿）→ 60,000 以下（改稿）へ変更"
+    kind: manual
+    note: "12/15〜12/16 の受け入れ基準の改稿記録。S01 の 7 項目の合計が 75,600"
+  - id: S06
+    claim: "起動時に読み込む rules は 82,829 → 37,131 バイト。条件付きのつもりで毎回載っていた rules が 6 ファイル。過去に 3 ファイルを元に戻した"
+    kind: manual
+    note: "12/15 の集計と 12/20 の反映後の実測"
+  - id: S07
+    claim: "skill 一覧の比較。基準 12,104 / 50,159、プラグイン 1 つ（10 件）無効 12,105 / 50,138、superpowers（15 件）無効 12,239 / 49,018、131 件無効 11,916 / 49,574、上限 0.006 で 7,055 / 45,700、上限 0.006 + 300 字で 7,213 / 45,791"
+    kind: manual
+    note: "12/29、Mac、Claude Code 2.1.358、claude-opus-5-6、claude -p、--strict-mcp-config。一覧は文字数からの推定、合計は実測"
+  - id: S08
+    claim: "設定の反映後、skill 一覧は 12,104 → 7,257（推定）"
+    kind: manual
+    note: "12/29 の反映後の実測セッション"
+  - id: S09
+    claim: "コネクタ 4 つを deniedMcpServers で外して 58,528 → 54,919"
+    kind: manual
+    note: "12/29。条件は S07 と同じだが MCP あり"
+  - id: S10
+    claim: "Notion 1 つの比較。permissions.deny 55,887（案内文 2,978 のまま）、deniedMcpServers 55,340（案内文 2,280）"
+    kind: manual
+    note: "12/29。案内文は文字数からの推定"
+  - id: S11
+    claim: "組み込みツール 4 つの deny で 58,528 → 53,269。個別は Workflow 2,069 / ScheduleWakeup 1,600 / ReportFindings 940 / ListAgents 648。compact の後も減ったまま（MCP なしで 51,797 → 46,517）"
+    kind: manual
+    note: "12/29。個別の値は --strict-mcp-config で測定"
+  - id: S12
+    claim: "Workflow と ReportFindings の deny を反映した前後は 49,398 → 46,403"
+    kind: manual
+    note: "12/29。前は 49,398〜49,446、後は 46,403〜46,405"
+  - id: S13
+    claim: "hook を 38 本から 23 本に整理"
+    kind: manual
+    note: "12/24 の反映記録。起動時トークンの前後は測っていない"
+  - id: S14
+    claim: "自作サブエージェント 21 種を外して 709 減、サブエージェント機能ごと外して 7,304 減"
+    kind: manual
+    note: "12/29。条件は S11 の個別の値と同じ"
