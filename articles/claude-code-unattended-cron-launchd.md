@@ -115,14 +115,22 @@ launchctl kickstart gui/$(id -u)/com.example.claude-check
 
 ### crontab が空でも登録できるようにする
 
-crontab に行を足すときは、同じジョブの古い行を `grep -v` で除いてから、新しい行を足す書き方をしていました。
+crontab に行を足すときは、同じジョブの古い行を `grep -v` で除いてから、新しい行を足します。
 
 ```bash
 set -euo pipefail
+
+# crontab が無い場合を除き、読めなかったら上書きせずに止める
+if ! ERR="$(crontab -l 2>&1 >/dev/null)"; then
+  grep -q 'no crontab' <<<"$ERR" || { echo "ERROR: $ERR" >&2; exit 1; }
+fi
+
 ( crontab -l 2>/dev/null | grep -v claude-check.sh || true; echo "$LINE" ) | crontab -
 ```
 
 大事なのは `|| true` です。`grep -v` は、残る行が 1 つも無いと終了コード 1 を返します。`set -euo pipefail` を付けたスクリプトで `|| true` が無いと、そこで処理が終わり、`echo "$LINE"` まで進みません。
+
+前半の `if` は、権限エラーなどで `crontab -l` が失敗したときに、今あるジョブを消してしまわないための確認です。
 
 ## Step 2: 1 回ごとにターン数と費用の上限を付ける
 

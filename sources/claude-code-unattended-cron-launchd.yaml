@@ -1,7 +1,7 @@
 # 記事 articles/claude-code-unattended-cron-launchd.md の出典宣言。
 # 再検証: AGENT_BASE_DIR=<仕組みを置いたリポの clone> bash scripts/verify-sources.sh claude-code-unattended-cron-launchd
 # 素材は作業セッションの会話記録（2026-12-04〜12-30）と、仕組みを置いた非公開リポの commit。
-# 業務のリポ名・ホスト名・アカウント名・Issue 番号はこの yaml にも書かない。
+# 業務のリポ名・ホスト名・アカウント名・Issue 番号と、非公開リポの名前は書かない（S18 の claude-hub は公開リポ）。
 slug: claude-code-unattended-cron-launchd
 measured_at: "2026-12-31"
 citations_in_article: false
