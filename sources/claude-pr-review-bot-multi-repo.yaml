@@ -1,9 +1,11 @@
 # 記事 articles/claude-pr-review-bot-multi-repo.md の出典宣言。
 # 再検証: GH_OWNER=<GitHub ユーザー名> bash scripts/verify-sources.sh claude-pr-review-bot-multi-repo
-# 料金ページは日々変わるため、2026-11-17 に取得した文言を manual で残す（再取得したら fetched を更新する）。
+# 料金ページは日々変わるため、取得した文言と取得日を manual で残す（S03〜S07・S09・S15 は 2026-12-31 に再取得）。
 # 非公開リポの名前は書かない（Issue #42 のガード）。GitHub 検索は件数だけを出す。
 slug: claude-pr-review-bot-multi-repo
 measured_at: "2026-11-17"
+citations_in_article: false
+citations_note: "自分のリポの Actions ログや GitHub 検索 API の集計は読者がたどれないため、本文の出典行は非掲載（2026-12-31 のレビュー指摘 S4）。外部の公式ページは本文中のリンクで示し、この yaml を検証記録とする"
 sources:
   - id: S01
     claim: "レビュー Bot 導入の PR は 9 リポに 1 本ずつ、計 9 本（同じ作業ブランチ、2026-11-06〜11-09 に作成）"
@@ -20,7 +22,7 @@ sources:
       gh api -X GET search/issues -f q="is:pr is:merged user:${GH_OWNER} head:claude/upbeat-bardeen-wj3j14 created:<=2026-11-09 base:main merged:<=2026-11-17" --jq .total_count
     expect: "2"
   - id: S03
-    claim: "Gemini API の有料枠には前払いの Prepay と後払いの Postpay がある。Prepay は最低 $5 を前払いし、残高が 0 になると、その請求先アカウントにつながる全プロジェクトの API キーが止まり、HTTP 402 を返す"
+    claim: "Gemini API の有料枠には前払いの Prepay と後払いの Postpay がある。Prepay は最低 $5 を前払いし、残高が 0 になると、その請求先アカウントにつながる全プロジェクトの API キーが止まり、HTTP 402 を返す。自動で無料枠には戻らないが、請求先の紐づけを外せば戻せる"
     kind: manual
     note: |
       https://ai.google.dev/gemini-api/docs/billing（2026-11-17 時点で https://aistudio.google.com/docs/billing へ転送）を 2026-11-17 に取得。
@@ -28,6 +30,7 @@ sources:
       "... all API keys in all projects linked to that billing account will stop working simultaneously. Requests then fail with an HTTP 402 Payment Required error until you add credits."
       "the Gemini API will only serve requests if you have a positive Prepay credit balance."
       "Billing plans for the Gemini API and AI Studio fall into two categories that determine when you pay for usage: Prepay and Postpay."
+      2026-12-31 に再取得: "The standard minimum purchase is usually $5" / "Your projects aren't automatically downgraded to the Free Tier." / "You can unlink a project from its billing account to return to the free tier."
   - id: S04
     claim: "Gemini の無料枠は入力が学習に使われる（Used to improve our products: Yes）。有料枠の単価が最も低いのは Gemini 2.5 Flash-Lite（入力 $0.10 / 出力 $0.40）だが、2.5 系は過去の利用者にアクセスが限られる。それを除くテキスト向けの最安は Gemini 3.1 Flash-Lite（入力 $0.25 / 出力 $1.50、100 万トークンあたり）"
     kind: manual
@@ -38,6 +41,9 @@ sources:
       "Gemini 2.5 Flash-Lite ... Input price: Free of charge / $0.10 (text / image / video) ... Output price: Free of charge / $0.40"
       2.5 系を除くと、Standard のテキスト用モデルで有料枠の入出力単価が最も低いのは 3.1 Flash-Lite（3.5 Flash-Lite は $0.30 / $2.50、3.8 Flash は $0.75 / $3.75）。
       https://aistudio.google.com/docs/models/gemini-2.5-flash-lite（2026-11-19 取得）: "we are limiting access to the 2.5 models to users who have actively used them in the past."
+      2026-12-31 に再取得: 3.1 Flash-Lite、2.5 Flash-Lite、3.5 Flash-Lite の単価は同じ。上の制限の文はモデル一覧（https://ai.google.dev/gemini-api/docs/models）にも載っている。
+      https://ai.google.dev/gemini-api/docs/deprecations（2026-12-31 取得）: gemini-3.1-flash-lite の終了予定日は May 7, 2027、後継は gemini-3.5-flash-lite。
+      同じページに gemini-3.7-flash / gemini-3.5-flash / gemini-2.5-flash（S10 の 3 モデル）も載っている。
   - id: S05
     claim: "Claude のプランは Pro 月 $20（年払いなら月 $17）、Max 月 $100、Ultra 月 $200。いずれも Claude Code を含む"
     kind: manual
@@ -45,6 +51,7 @@ sources:
       https://claude.com/pricing を 2026-11-17 に取得。
       "Pro ... $17 Per month with annual subscription discount ( $200 billed up front). $20 if billed monthly."
       "Max For all-day work $100 Per month" / "Ultra For your longest tasks $200 Per month"
+      2026-12-31 に再取得し、同じ金額を確認。
   - id: S06
     claim: "claude-code-action は API キーの代わりに OAuth トークン（claude setup-token で発行、Pro / Max / Ultra / Team / Enterprise）で動き、その場合はサブスク枠で動いて API 課金にならない"
     kind: manual
@@ -53,13 +60,17 @@ sources:
       "an OAuth token that authenticates with your Claude subscription, available on Pro, Max, Ultra, Team, and Enterprise plans. Generate one by running claude setup-token locally."
       "If you authenticate with an OAuth token, runs use your Claude subscription instead of API billing."
       "an OAuth token is tied to the subscription of the person who ran claude setup-token"
+      2026-12-31 に再取得: "For a secret shared across repositories, use a Claude Console API key that keeps working after its creator leaves ... Avoid an OAuth token, which is tied to the subscription of the person who ran `claude setup-token`."
   - id: S07
-    claim: "Claude API の従量単価は Sonnet 5.5 が入力 $2 / 出力 $10（100 万トークンあたり）。継続的な無料枠はなく、新規ユーザーにお試しクレジットがあるだけ"
+    claim: "Claude API の従量単価は Sonnet 5.5 が入力 $2 / 出力 $10（100 万トークンあたり）。無料枠も新規アカウント向けの無料クレジットもなく、最低 $5 の前払いが必要。Max / Ultra / Team には毎月の API クレジットが付くが、対象外の用途に Claude Code が挙げられている"
     kind: manual
     note: |
-      https://platform.claude.com/docs/en/about-claude/pricing を 2026-11-17 に取得。
+      https://platform.claude.com/docs/en/about-claude/pricing を 2026-12-31 に取得。
       "Claude Sonnet 5.5 ... $2 / MTok ... $10 / MTok"
-      "Are there free tiers or trials? New users receive free credits to test the API."
+      "The Claude API has no free tier or self-serve trial, and new accounts don't include free credits." / "The minimum purchase is $5 USD."
+      "If you have a Claude Max, Ultra, or Team plan, claim the monthly API credits it includes."
+      https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers（2026-12-31 取得）: "Doesn't cover | Claude Code, extra usage in the Claude apps"
+      2026-11-17 の取得時は "New users receive free credits to test the API." だった。
   - id: S08
     claim: "pr-agent で Claude を使う設定は Anthropic の API キー（[anthropic] KEY）。サブスクの OAuth トークンを使う設定はドキュメントにない"
     kind: manual
@@ -67,14 +78,15 @@ sources:
       https://github.com/qodo-ai/pr-agent/blob/main/docs/docs/usage-guide/changing_a_model.md を 2026-11-17 に取得。
       Anthropic の節は .secrets.toml の [anthropic] に KEY を書く手順のみ。OAuth / subscription の記載なし。
   - id: S09
-    claim: "CodeRabbit の Free プランは PR の要約のみ（コードレビューは VS Code 拡張と CLI）。公開リポは OSS 枠で Team 相当の機能が無料（上限は OSS 用の別枠）。有料の Essentials は月 $30（年払いなら月 $24）。上限超過分を 1 ファイル $0.25 で払う従量課金は Essentials / Team / Advanced の契約に追加するもの"
+    claim: "CodeRabbit の Free プランは PR の要約のみ（コードレビューは VS Code 拡張と CLI）。公開リポは OSS 枠で旧 Team 相当の機能が無料（回数の上限あり）。新規の有料契約はレビューごとの課金で、Essentials は 25 ファイルごとに 1 Carrot（$1）、1 レビューの基本料金は最大 5 Carrots。個人の GitHub アカウントには開発者 1 人分として毎月 50 Carrot（$50）の無料クレジットがある"
     kind: manual
     note: |
-      https://docs.coderabbit.ai/management/plans を 2026-11-17 に取得。
-      "Free plan Unlimited public and private repositories, no credit card required. PR summarization only; code reviews are available through the VS Code extension and CLI."
-      "Open source Unlimited public repositories, no credit card required. Open-source projects receive Team features with no paid subscription required. OSS reviews use a separate rate-limit tier that varies with the project's community and popularity"
-      "Essentials plan $24 per developer per month billed annually, or $30 month-to-month."
-      https://docs.coderabbit.ai/management/usage-based-reviews: "Cost per reviewed file $0.25" / "Usage-based reviews are available to eligible Essentials, Team, and Advanced organizations."
+      https://docs.coderabbit.ai/management/plans を 2026-12-31 に取得。
+      "Free includes unlimited public and private repositories, PR summaries, and reviews in the VS Code extension and CLI."
+      "Open-source projects get the former Team plan's features on unlimited public repositories without a paid subscription or credit card."
+      "CodeRabbit groups the files it reviews into blocks and rounds partial blocks up. For example, a review of 26 files on Essentials uses two blocks and costs 2 Carrots." / "One Carrot has a list price of $1."
+      https://docs.coderabbit.ai/management/individual: "On a personal GitHub account, one developer gets 50 Carrot credits ($50) free each month" / "Essentials | 1 Carrot credit per 25 files | 5 Carrot credits"
+      https://www.coderabbit.ai/pricing: "Existing seat-based subscriptions keep their prices."（月 $30 / 年払い月 $24 のシート課金と 1 ファイル $0.25 の超過課金は既存契約向け）
   - id: S10
     claim: "素材セッションでの観測: pr-agent は 3 モデル（gemini-3.7-flash / 3.5-flash / 2.5-flash）すべてで 402 を返した。Claude の自動レビューは push から投稿まで約 50 秒、Sonnet 5.5、ログ上の換算額 $0.10。最初の PR は 3 回のレビューで must / should 0 件に収束した"
     kind: manual
@@ -104,3 +116,18 @@ sources:
       2026-11-09
       2
       1
+  - id: S15
+    claim: "公式の Code Review（workflow を書かない自動レビュー）の対象は Team と Enterprise"
+    kind: manual
+    note: |
+      https://code.claude.com/docs/en/code-review を 2026-12-31 に取得。 "Plans: Team and Enterprise"
+  - id: S16
+    claim: "workflow で固定している SHA は、claude-code-action が v1.0.269、actions/checkout が v4.4.0"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      gh api repos/anthropics/claude-code-action/commits/v1.0.269 --jq .sha
+      gh api repos/actions/checkout/commits/v4.4.0 --jq .sha
+    expect: |
+      61a9c274fa7110a66dfafc1bbbced03833eb25fe
+      11d5960a326750d5838078e36cf38b85af677262
