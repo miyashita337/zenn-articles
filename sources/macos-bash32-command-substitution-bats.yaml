@@ -1,0 +1,72 @@
+# 記事 articles/macos-bash32-command-substitution-bats.md の出典宣言。
+# 再検証: bash scripts/verify-sources.sh macos-bash32-command-substitution-bats
+# 実測の素材は個人の作業セッションの会話記録（非公開）なので kind: manual。公開情報（bash / bats-core）だけ kind: cmd で再実行できる。
+# リポ名・Issue 番号・スクリプト名は書かない（ヒアリングの仮決め H7）。
+slug: macos-bash32-command-substitution-bats
+measured_at: "2026-12-31"
+citations_in_article: false
+citations_note: "実測の出典が非公開の作業記録で読者がたどれないため、本文に出典行を置かない。公開情報は本文と参考リンクにリンクを置く"
+sources:
+  - id: S01
+    claim: "環境は macOS 標準の bash 3.2.57(1)-release (arm64-apple-darwin26)、bats 1.13.0、perl 5.34.1、比較用の Linux の bash 5.1"
+    kind: manual
+    note: "2026-12-30 の作業セッションの bash --version の出力と、不具合の記録に書いた版"
+  - id: S02
+    claim: "case を含むスクリプトの構文エラーは line 43: syntax error near unexpected token `;;'"
+    kind: manual
+    note: "2026-12-23〜24 の会話記録に出ている不具合の記録（/bin/bash -n の出力）。ファイル名だけ hook.sh に置き換えた"
+  - id: S03
+    claim: "そのスクリプトは 2>/dev/null || true を付けて呼ばれ、Mac では一度も検査できていなかった。ubuntu の bash 5 ではエラーにならない"
+    kind: manual
+    note: "S02 と同じ不具合の記録"
+  - id: S04
+    claim: "ヒアドキュメントのスクリプトは Search pattern not terminated at - line 5. と line 101: line: unbound variable で落ちた"
+    kind: manual
+    note: "2026-12-29 の会話記録（テストの出力）。ファイル名だけ verify.sh に置き換えた"
+  - id: S05
+    claim: "perl を cat に置き換えて diff を取ると、[.)] の後ろの ) が 1 つ消え、以降の $line などが空に展開されていた。bash -n は通る"
+    kind: manual
+    note: "2026-12-30 の会話記録（diff の出力と、修正の説明）"
+  - id: S06
+    claim: "修正で、bash 3.2 で実行できた 11 件の失敗が 10 件から 0 件になった。見本 6 本の出力は bash 3.2 と 5.1 で一致"
+    kind: manual
+    note: "2026-12-30 の会話記録（受け入れ基準の検証結果）"
+  - id: S07
+    claim: "bats は 1..16、Executed 11 instead of expected 16 tests、ok=11 not_ok=0 unknown=5、exit=1"
+    kind: manual
+    note: "2026-12-30 の会話記録（件数を数え直したコマンドの出力）"
+  - id: S08
+    claim: "テスト名だけ英数字にした一時コピーは 16 件 ok。修正前のスクリプトでは not ok 15"
+    kind: manual
+    note: "2026-12-30 の会話記録（受け入れ基準の検証結果）"
+  - id: S09
+    claim: "リポジトリ全体で、日本語のテスト名のために実行されていないテストは 96 件"
+    kind: manual
+    note: "2026-12-29 の会話記録（全テスト実行の集計）"
+  - id: S10
+    claim: "bash -n で見つかるかどうかの表と、case の左括弧付きの書き方"
+    kind: manual
+    note: "2026-12-31 に /bin/bash 3.2.57 で最小の例を実行して確認。同じ例は Linux の bash 5.1.16 では正常に動く。左括弧の省略は man bash の case の書式"
+  - id: S11
+    claim: "bash 4.0-alpha の変更履歴に、コマンド置換を Posix の規則で解析するようにしたとある"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      curl -sfm 50 https://tiswww.case.edu/php/chet/bash/CHANGES | awk '/^This document details the changes between this version, bash-/{v=$9} /Bash now parses command substitutions according to Posix rules: parsing/{l=$0; getline; print v, l, $0}' | tr -s ' '
+    expect: "bash-4.0-alpha, uuu. Bash now parses command substitutions according to Posix rules: parsing the command contained in $() to find the closing delimiter."
+  - id: S12
+    claim: "bats-core #1233 の修正 #1236 は 2026-09-12 に取り込まれた"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      gh api repos/bats-core/bats-core/pulls/1236 --jq '.merged_at'
+    expect: "2026-09-12T18:13:24Z"
+  - id: S13
+    claim: "#1236 は 2026-12-31 時点の CHANGELOG の Unreleased にあり、1.14.0 の CHANGELOG には無い"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      for r in 76427d91811320feb57b36edb6107ef6791af692 v1.14.0; do curl -sf "https://raw.githubusercontent.com/bats-core/bats-core/$r/docs/CHANGELOG.md" | awk '/^## /{h=$2} /#1236/{print h; f=1} END{if(!f)print "none"}'; done
+    expect: |-
+      [Unreleased]
+      none
