@@ -3,7 +3,7 @@ title: "コスト削減のために Terraform destroy で検証環境を削除�
 emoji: "🧹"
 type: "tech"
 topics: ["terraform", "aws", "claudecode", "ai", "インフラ"]
-published: false
+published: true
 ---
 
 ## TL;DR
