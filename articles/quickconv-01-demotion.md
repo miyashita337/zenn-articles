@@ -3,7 +3,7 @@ title: "個人開発の画像変換SaaSを30日計測して、伸ばすのをや
 emoji: "📉"
 type: "idea"
 topics: ["個人開発", "saas", "cloudflare", "マーケティング"]
-published: false
+published: true
 ---
 
 :::message
