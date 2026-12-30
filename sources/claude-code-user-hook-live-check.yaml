@@ -3,6 +3,8 @@
 # 記事にはリポ名・Issue 番号・バケット名・環境名を書かない方針のため、ここでも commit SHA だけで参照する。
 slug: claude-code-user-hook-live-check
 measured_at: "2026-11-17"
+citations_in_article: false
+citations_note: "S01〜S09 は非公開の作業ログと手元のテストが出典で、読者がたどれないため本文に出典行を置かない（2026-12-31 のレビュー指摘 S6）。本文には <!-- Sxx --> のコメントだけ残す。公式ドキュメントは本文にリンクを置く"
 sources:
   - id: S01
     claim: "ユーザー設定にフックを書くスニペットと検証テストを入れた変更は 2026-11-04 に main へ入った"
@@ -99,3 +101,13 @@ sources:
       [1,1]
       ok ok
       ok NG
+  - id: S09
+    claim: "2026-11-04 時点の CI は Ubuntu 22.04 で、bats 1.11.1 を入れて tests/ の bats を全部走らせる"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 6267591:.github/workflows/ci.yml | grep -oE 'runs-on: ubuntu-22.04|bats@[0-9.]+|run: bats tests/$' | sort -u
+    expect: |
+      bats@1.11.1
+      run: bats tests/
+      runs-on: ubuntu-22.04
