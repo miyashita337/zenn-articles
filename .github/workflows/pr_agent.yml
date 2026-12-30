@@ -45,6 +45,7 @@
 #   [openrouter] key に対応する。
 #
 # 正本: miyashita337/agent-base の同名 workflow（このファイルはその複製。変更は正本に合わせる）
+#   ※ 2026-12-31 のモデル差し替えはこのリポで先に行った。正本への反映は別途
 #   https://github.com/miyashita337/agent-base/blob/main/.github/workflows/pr_agent.yml
 #   導入 PR: https://github.com/miyashita337/agent-base/pull/941
 # 詳細・セキュリティ注記: https://github.com/miyashita337/agent-base/blob/main/docs/qodo-pr-review.md
@@ -94,11 +95,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # --- モデル設定（OpenRouter の無料モデル）---
-          # 主: NVIDIA Nemotron 3 Ultra（550B MoE・推論型・1M context）
-          # fallback: 別系統の Google Gemma 4 31B（262K）→ Meta Muse Ember 1.1（コーディング向け・1M）
-          config.model: "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
-          config.fallback_models: '["openrouter/google/gemma-4-31b-it:free", "openrouter/meta/muse-ember-1.1:free"]'
-          # 3 モデル中最小の context（Gemma 4 の 262144）以下にする
+          # 主: Z.ai GLM-5.3（推論型・1M context、提供元 Decart）
+          # fallback: 提供元の違う INTELLECT-4（1M、Prime Intellect）→ Particle-1（1M、Particle AI）
+          #   → openrouter/free（その時点で使える無料モデルを OpenRouter が選ぶ。200K）
+          # 提供元を分けるのは、1 社の 404 / 429 で全滅させないため。末尾の openrouter/free は
+          # 個別モデルの無料提供が終わったときの備え
+          # 2026-12-31 に一覧 API（https://openrouter.ai/api/v1/models）で 4 つとも掲載・価格 0 を確認
+          config.model: "openrouter/z-ai/glm-5.3:free"
+          config.fallback_models: '["openrouter/prime-intellect/intellect-4:free", "openrouter/particle-ai/particle-1:free", "openrouter/openrouter/free"]'
+          # 4 つの中で最小の context（openrouter/free の 200000）以下にする
           config.custom_model_max_tokens: "131072"
           OPENROUTER.KEY: ${{ secrets.OPENROUTER_KEY }}
           # --- 自動実行するツール ---
