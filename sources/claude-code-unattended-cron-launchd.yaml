@@ -1,0 +1,143 @@
+# 記事 articles/claude-code-unattended-cron-launchd.md の出典宣言。
+# 再検証: AGENT_BASE_DIR=<仕組みを置いたリポの clone> bash scripts/verify-sources.sh claude-code-unattended-cron-launchd
+# 素材は作業セッションの会話記録（2026-12-04〜12-30）と、仕組みを置いた非公開リポの commit。
+# 業務のリポ名・ホスト名・アカウント名・Issue 番号はこの yaml にも書かない。
+slug: claude-code-unattended-cron-launchd
+measured_at: "2026-12-31"
+citations_in_article: false
+citations_note: "出典が非公開リポと作業ログで読者がたどれないため、本文に出典行を置かない。公開ドキュメント（S20〜S26）は本文の参考リンクに置く"
+sources:
+  - id: S01
+    claim: "PATH を指定しない launchd ジョブの既定 PATH は /usr/bin:/bin:/usr/sbin:/sbin。claude は ~/.local/bin にあった"
+    kind: manual
+    note: "12/30 の作業セッションの launchctl print と ls の出力"
+  - id: S02
+    claim: "点検ジョブの記録は 12/20 と 12/29 のどちらも state=skipped, reason=claude binary not found"
+    kind: manual
+    note: "12/29・12/30 の作業セッションで読んだ記録ファイルと Issue 本文"
+  - id: S03
+    claim: "PATH を書き込んで登録し直すと、結果が skipped から点検結果に変わった"
+    kind: manual
+    note: "12/30 13:24Z（skipped）と 13:25Z（点検結果）の kickstart の記録"
+  - id: S04
+    claim: "登録スクリプトは、定期実行と同じ PATH で claude --version が通らなければ登録しない"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 9773a97:scripts/mcp-install-schedule.sh | grep -oF 'env -i HOME="$HOME" PATH="$RUN_PATH" claude --version'
+    expect: 'env -i HOME="$HOME" PATH="$RUN_PATH" claude --version'
+  - id: S05
+    claim: "crontab に他の行が無いと grep -v が 1 を返し、登録行が書かれない。|| true で直した（追加したテストで見つけた）"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 9773a97:scripts/mcp-install-schedule.sh | grep -oF '他の行が無いと grep -v は 1 を返す。ここで終わると登録行が書かれない'
+    expect: "他の行が無いと grep -v は 1 を返す。ここで終わると登録行が書かれない"
+  - id: S06
+    claim: "Linux の 15 分ごとのジョブは、crontab の PATH に ~/.npm-global/bin が無く毎回失敗した。探す処理を 1 か所にまとめて直した"
+    kind: manual
+    note: "12/21 の作業セッションの症状・crontab の PATH・最終報告（業務リポのため再実行できない。本番機での確認は未実施と記録）"
+  - id: S07
+    claim: "点検ジョブの上限は 40 ターン・3 ドル"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 9773a97:scripts/mcp-hourly-check.sh | grep -oE '(TURNS|BUDGET_USD):-[0-9]+'
+    expect: |-
+      TURNS:-40
+      BUDGET_USD:-3
+  - id: S08
+    claim: "Pull Request の修正は 150 ターン・20 ドル、レビューは 60 ターン・5 ドル"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 9773a97:scripts/auto-land/config.sh | grep -oE '(CLAUDE|REVIEW)_MAX_(TURNS|BUDGET_USD):-[0-9]+' | sort
+    expect: |-
+      CLAUDE_MAX_BUDGET_USD:-20
+      CLAUDE_MAX_TURNS:-150
+      REVIEW_MAX_BUDGET_USD:-5
+      REVIEW_MAX_TURNS:-60
+  - id: S09
+    claim: "上限で止まると標準出力に Error: Reached max turns (1) / Error: Exceeded USD budget (0.01) が出て終了コード 1（2.1.358）"
+    kind: manual
+    note: "12/29 の作業セッションの rc=1 の出力と、12/30 の launchd 経由の記録"
+  - id: S10
+    claim: "点検ジョブの実測は 15 ターン・推定 0.63 ドル（total_cost_usd 0.6348636）"
+    kind: manual
+    note: "12/29 の作業セッションの --output-format json の結果"
+  - id: S11
+    claim: "上限を試した回（ターン 1 と 0.01 ドル）の推定費用は、どの回も約 0.50 ドル以上（最小 0.499925、最大 1.1220348）"
+    kind: manual
+    note: "12/30 の作業セッションの ccusage の出力。どちらの上限の回かは区別していないので、本文は最小値だけを使う"
+  - id: S12
+    claim: "動くようになった点検は 1 回あたり推定 1.1〜1.4 ドル、4 時間ごとで 1 日 6 回"
+    kind: manual
+    note: "12/30 の作業セッションの最終報告（ccusage の推定）"
+  - id: S13
+    claim: "点検ジョブは、モデルを呼ばず 1 日 1 回に変えた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show -s --format=%s 63e6f01
+    expect: "feat: MCP の無人点検をモデル呼び出しなし（費用 0）・1 日 1 回にする"
+  - id: S14
+    claim: "以前の点検ジョブは --dangerously-skip-permissions を付け、上限なしで登録していた"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 1c04468^1:scripts/mcp-hourly-check.sh | grep -oE 'claude --print --dangerously-skip-permissions'
+    expect: "claude --print --dangerously-skip-permissions"
+  - id: S15
+    claim: "--allowedTools は可変長引数で、後ろの位置引数（指示文）を飲み込む。設定ファイルの許可は dontAsk でも有効"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git show 9773a97:scripts/mcp-hourly-check.sh | grep -oE -e '--allowedTools は可変長引数で、後ろの位置引数を飲み込む' -e 'ユーザー設定の許可は dontAsk でも有効'
+    expect: |-
+      ユーザー設定の許可は dontAsk でも有効
+      --allowedTools は可変長引数で、後ろの位置引数を飲み込む
+  - id: S16
+    claim: "正常に終わっても、JSON の前に説明文が付いてエラー扱いになることがあった"
+    kind: manual
+    note: "12/29・12/30 の作業セッション（手元で 5 回動かして 1 回）"
+  - id: S17
+    claim: "Stop hook が残っている処理を見つけて止めたのは、12/04〜12/13 の 10 回の実行で合計 13 回（2.1.336〜2.1.346）"
+    kind: manual
+    note: "会話記録の jsonl を集計。実行ごとの回数は 1,1,2,1,2,1,2,1,1,1"
+  - id: S18
+    claim: "2026 年 7 月、バックグラウンドの処理と予約を残したまま終了し、終了コード 0 なのに Pull Request が無かった"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      gh issue view 342 -R "$GH_OWNER/claude-hub" --json createdAt,body --jq '.createdAt[0:10], (.body | capture("(?<x>exit 0・stdout 空・PR 未作成)").x)'
+    expect: |-
+      2026-07-06
+      exit 0・stdout 空・PR 未作成
+  - id: S20
+    claim: "claude -p が終了時に待つ対象と 10 分の上限、CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS、Background tasks still running"
+    kind: manual
+    note: "https://code.claude.com/docs/en/headless の Background tasks at exit（2026-12-31 確認）"
+  - id: S21
+    claim: "-p で指示文をテキストで渡すとき、バックグラウンドのコマンドの既定の制限時間は 10 分"
+    kind: manual
+    note: "https://code.claude.com/docs/en/tools-reference の Time limit for background commands（2026-12-31 確認）"
+  - id: S22
+    claim: "--max-turns / --max-budget-usd は print モード専用で、既定は上限なし。費用は推定値"
+    kind: manual
+    note: "https://code.claude.com/docs/en/cli-reference と agent-sdk/agent-loop（2026-12-31 確認）"
+  - id: S23
+    claim: "費用の上限は応答を受け取ったあとに比べるため、上限を超えた応答の分は超過する"
+    kind: manual
+    note: "https://code.claude.com/docs/en/agent-sdk/agent-loop の Budget headroom（2026-12-31 確認）"
+  - id: S24
+    claim: "dontAsk は確認が要る操作を自動で拒否する。permissions.allow の許可と読み取り専用の操作は通る"
+    kind: manual
+    note: "https://code.claude.com/docs/en/permission-modes と headless（2026-12-31 確認）"
+  - id: S25
+    claim: "許可と拒否では拒否が優先。Bash の拒否ルールは書かれた形で一致を見るので、sh -c の中などは防げない"
+    kind: manual
+    note: "https://code.claude.com/docs/en/permissions（2026-12-31 確認）"
+  - id: S26
+    claim: "Stop hook の decision: block、background_tasks / session_crons、連続 8 回の上限（ツールを使うと数え直し）"
+    kind: manual
+    note: "https://code.claude.com/docs/en/hooks の Stop（2026-12-31 確認）"
