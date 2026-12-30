@@ -95,14 +95,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # --- モデル設定（OpenRouter の無料モデル）---
-          # 主: Z.ai GLM-5.3（推論型・1M context、提供元 Decart）
-          # fallback: 提供元の違う INTELLECT-4（1M、Prime Intellect）→ Particle-1（1M、Particle AI）
+          # 主: Particle-1（コーディング向け・1M context、提供元 Particle AI）
+          #   PR #74 の実測 2 回で、GLM-5.3 と INTELLECT-4 は 2 回とも 429、Particle-1 は 2 回とも応答した
+          # fallback: 提供元の違う Z.ai GLM-5.3（1M、Decart）→ INTELLECT-4（1M、Prime Intellect）
           #   → openrouter/free（その時点で使える無料モデルを OpenRouter が選ぶ。200K）
           # 提供元を分けるのは、1 社の 404 / 429 で全滅させないため。末尾の openrouter/free は
           # 個別モデルの無料提供が終わったときの備え
           # 2026-12-31 に一覧 API（https://openrouter.ai/api/v1/models）で 4 つとも掲載・価格 0 を確認
-          config.model: "openrouter/z-ai/glm-5.3:free"
-          config.fallback_models: '["openrouter/prime-intellect/intellect-4:free", "openrouter/particle-ai/particle-1:free", "openrouter/openrouter/free"]'
+          config.model: "openrouter/particle-ai/particle-1:free"
+          config.fallback_models: '["openrouter/z-ai/glm-5.3:free", "openrouter/prime-intellect/intellect-4:free", "openrouter/openrouter/free"]'
           # 4 つの中で最小の context（openrouter/free の 200000）以下にする
           config.custom_model_max_tokens: "131072"
           OPENROUTER.KEY: ${{ secrets.OPENROUTER_KEY }}
