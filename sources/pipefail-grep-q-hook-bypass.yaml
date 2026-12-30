@@ -1,0 +1,97 @@
+# 記事 articles/pipefail-grep-q-hook-bypass.md の出典宣言。
+# 再検証: bash scripts/verify-sources.sh pipefail-grep-q-hook-bypass
+# 素材は個人の設定リポ（非公開）で hook を直した作業セッション（2026-12-29〜12-30）の会話記録。
+# 自動再実行できないため、作業の実測値は kind: manual。S11 と S12 だけは手元で再実行できる。
+slug: pipefail-grep-q-hook-bypass
+measured_at: "2026-12-30"
+citations_in_article: false
+citations_note: "出典が非公開の作業セッションの会話記録で読者が追えないため、本文に出典行を置かない（オーナーの指示）。公式ドキュメントは本文の参考リンクに載せた"
+sources:
+  - id: S01
+    claim: "同じ形の処理を 8 並列で回すと 20,000 回中 82 回失敗し、PIPESTATUS は 141 0"
+    kind: manual
+    note: "2026-12-29 起票の不安定なテストの Issue 本文（会話記録に全文あり）"
+  - id: S02
+    claim: "7 行の文字列を 3,000 回ずつ渡すと、printf | grep -q は 11 回失敗、ヒアストリングは 0 回"
+    kind: manual
+    note: "同じ Issue の 2026-12-29 のコメント"
+  - id: S03
+    claim: "約 200KB の heredoc を付けたコマンドで、block-dangerous の 3 種と check-rm のハードリンクが expected=2 got=0。macOS・Ubuntu 22.04・Debian 12 で同じ"
+    kind: manual
+    note: "2026-12-30 の再現スクリプトの出力（3 環境分）。check-direct-push-policy の素通りは同日の回帰テストを修正前の hook に macOS で流した出力"
+  - id: S04
+    claim: "Ubuntu 22.04 は bash 5.1.16、Debian 12 は bash 5.2.15、どちらも awk は mawk。macOS は bash 3.2"
+    kind: manual
+    note: "2026-12-30 の検証用イメージの bash --version と readlink の出力。macOS の 3.2 は同セッションの記述"
+  - id: S05
+    claim: "置き換えたのは約 330 か所。ガードの hook は変数で受け、ほかはヒアストリング"
+    kind: manual
+    note: "2026-12-30 の修正 PR の本文"
+  - id: S06
+    claim: "回帰テストは 12 件の時点で修正前が 4 件成功 8 件失敗、修正後が 12 件成功。最終は 14 件"
+    kind: manual
+    note: "2026-12-30 の実行出力（4 passed, 8 failed / 12 passed, 0 failed）。1 件を差し替える前の版では 5 件成功 7 件失敗だった。14 件は PR の検証コメント"
+  - id: S07
+    claim: "証拠のある長い本文を誤って止めていた（逆向きの間違い）"
+    kind: manual
+    note: "2026-12-30 に修正前の hook へ回帰テストを流した出力の FAIL 行"
+  - id: S08
+    claim: "負荷試験の 1 回目に check-rm のテストが 20 回中 5 回、141 で落ちた。標準入力を読まずに終わっていたため、読み切ってから抜けるように直した"
+    kind: manual
+    note: "2026-12-30 の PR の検証コメント"
+  - id: S09
+    claim: "Ubuntu 22.04・Debian 12・macOS で同時に全テストを流し、どれも成功 103・失敗 0・スキップ 3"
+    kind: manual
+    note: "2026-12-30 の PR の検証コメント。main を取り込んだ最終コミットでは Ubuntu だけで流している"
+  - id: S10
+    claim: "以前に別のスクリプトで同じ問題に気づいて直していたが、その 1 か所だけだった"
+    kind: manual
+    note: "2026-12-30 の再発防止記録の「根本原因」"
+  - id: S11
+    claim: "長い入力では printf が 141、grep が 0 で終わる"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      set -o pipefail
+      c="$(printf 'DANGER\n'; awk 'BEGIN { for (i = 0; i < 4000; i++) print "padding padding padding padding padding padding" }')"
+      printf '%s' "$c" | grep -q DANGER
+      echo "${PIPESTATUS[*]}"
+    expect: "141 0"
+  - id: S12
+    claim: "同じ長い入力でも、出力を変数で受ける形とヒアストリングは一致を返す"
+    kind: cmd
+    cwd: "$REPO_ROOT"
+    cmd: |
+      set -o pipefail
+      c="$(printf 'DANGER\n'; awk 'BEGIN { for (i = 0; i < 4000; i++) print "padding padding padding padding padding padding" }')"
+      hit=$(printf '%s' "$c" | grep -aE -e DANGER || true)
+      echo "$hit"
+      grep -q DANGER <<<"$c"
+      echo "$?"
+    expect: |
+      DANGER
+      0
+  - id: S13
+    claim: "PreToolUse hook は終了コード 2 でツールの実行を止める"
+    kind: manual
+    note: "https://code.claude.com/docs/en/hooks の Exit code 2（2026-12-31 に確認）"
+  - id: S14
+    claim: "pipefail のとき、パイプの終了コードは 0 以外で終わった一番右のコマンドの値"
+    kind: manual
+    note: "https://www.gnu.org/software/bash/manual/html_node/Pipelines.html（2026-12-31 に確認）"
+  - id: S15
+    claim: "grep -q は一致が見つかるとすぐ終了コード 0 で終わる"
+    kind: manual
+    note: "https://www.gnu.org/software/grep/manual/grep.html の -q（2026-12-31 に確認）"
+  - id: S16
+    claim: "Linux のパイプの既定の容量は 65,536 バイト。読む側が閉じたパイプへの書き込みは SIGPIPE"
+    kind: manual
+    note: "https://man7.org/linux/man-pages/man7/pipe.7.html（2026-12-31 に確認）"
+  - id: S17
+    claim: "bash 5.1 から、ヒアストリングはパイプの容量より小さければパイプ、大きければ一時ファイルを使う"
+    kind: manual
+    note: "https://tiswww.case.edu/php/chet/bash/CHANGES の bash-5.1-alpha（2026-12-31 に確認）"
+  - id: S18
+    claim: "mawk で回数指定が既定で有効になったのは 20200724 の版。Debian 12 の mawk は 1.3.4.20200120"
+    kind: manual
+    note: "https://invisible-island.net/mawk/CHANGES と https://packages.debian.org/bookworm/mawk（2026-12-31 に確認）。Ubuntu 22.04 も 1.3.4.20200120 であることは公式イメージの dpkg で確認"
