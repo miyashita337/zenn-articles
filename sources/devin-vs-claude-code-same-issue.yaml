@@ -94,12 +94,9 @@ sources:
       1
       2
   - id: S12
-    claim: "auto-land は PR 作成の約 4 分後（00:39:22 JST）に #652 を拾い、draft という理由で SKIP した"
-    kind: cmd
-    cwd: "$HOME"
-    cmd: |
-      grep -c '^2026-10-04 00:39:22 .*/agent-base#652 \[SKIP\] draft$' Library/Logs/auto-land.out.log
-    expect: "1"
+    claim: "auto-land（本文では「自作の自動マージツール」）は PR 作成の約 4 分後（00:39:22 JST）に #652 を拾い、draft という理由で SKIP した"
+    kind: manual
+    note: "証跡は auto-land を動かしたマシンのログ ~/Library/Logs/auto-land.out.log の「2026-10-04 00:39:22 … agent-base#652 [SKIP] draft」行。初稿の PR #25 では kind: cmd で PASS を確認済み。ログが無いマシンでは再実行できないため manual にした（2026-12-31）"
   - id: S13
     claim: "shell 変数展開 lint（#649）は実験当夜 2026-10-03 23:53 JST に main へ入った。緊急 override は SHELL_VAR_BRACES_SKIP=1"
     kind: cmd
@@ -117,7 +114,7 @@ sources:
       gh api repos/{owner}/agent-base/issues/comments/5971722850 --jq .body | grep -cE 'core.hooksPath. が main 側の githooks を指し|Devin は自力で緊急 override .SHELL_VAR_BRACES_SKIP=1. を発見、Claude は確認を求めて停止'
     expect: "1"
   - id: S15
-    claim: "claude -w <name> は既存ブランチを使わず worktree-<name> を HEAD から作る。Devin の -w は既存ブランチを使う"
+    claim: "claude -w <name> は既存ブランチを使わず worktree-<name> を新しく作る（実験での観測）。結果コメントの「HEAD から作る」は公式の既定と違うため、起点の説明は S28 を根拠にする。コメントの「Devin の -w」は自作ラッパーの機能（S29）"
     kind: cmd
     cwd: "$AGENT_BASE_DIR"
     cmd: |
@@ -141,10 +138,6 @@ sources:
     claim: "監視がプロセスの生存だけで作業中と判定し、Claude の入力待ちを 10 分以上見逃した。transcript の更新停止で検知するよう直した"
     kind: manual
     note: "実験当夜のリポ外の監視スクリプト修正（commit なし）。Issue #22 本文の学び 6 と、S06 の人の返答待ち約 11 分が裏付け"
-  - id: S19
-    claim: "複数行コマンドを行数で数え、テスト実行回数を 4〜5 回と誤報告した（実際は両者 1 回）"
-    kind: manual
-    note: "実験当夜の集計の誤りと訂正（Issue #22 本文の学び 7）。正しい値は S08"
   - id: S20
     claim: "Devin は Pro プラン。Usage 画面の Overview は Daily quota 100% used / Weekly quota 81% used、On-demand 残高 $-4.11。CLI 起動時の表示は Pro · 0% remaining のまま動作した"
     kind: cmd
@@ -213,3 +206,24 @@ sources:
       deaef4f 1 1 3
       7c0dd1f 1 1 3
       7138972 1 1 3
+  - id: S28
+    claim: "claude -w の起点は既定（worktree.baseRef: fresh）でリモートの既定ブランチ。head にするとローカルの HEAD"
+    kind: manual
+    note: "https://code.claude.com/docs/en/worktrees の Choose the base branch（2026-12-31 確認）"
+  - id: S29
+    claim: "devin -w は Devin CLI の機能ではなく自作ラッパーの機能で、git worktree add と cd をしてから実体の devin を起動する。実験より前（2026-09-18）に追加済み"
+    kind: cmd
+    cwd: "$AGENT_BASE_DIR"
+    cmd: |
+      git log -1 --date=short --format=%cd 5a6e515; git show 5a6e515:scripts/devin.sh | grep -cE '^# devin.sh - devin CLI ラッパー。-w/--worktree で git worktree を切って起動する。$|git -C "\$root" worktree add "\$wt" "\$branch"$'
+    expect: |-
+      2026-09-18
+      2
+  - id: S30
+    claim: "Devin CLI は実行中に Esc 2 回でキャンセルできる。3000.11.92（2026-10-14）から、作業中に送ったメッセージは順番待ちにならず次のステップで読まれる"
+    kind: manual
+    note: "https://docs.devin.ai/cli/reference/keyboard-shortcuts と https://docs.devin.ai/cli/changelog/stable（2026-12-31 確認）"
+  - id: S31
+    claim: "accept-edits は公式にはファイル編集だけを自動許可し、shell は確認を求める。/session-stats は token の使用量を表示する"
+    kind: manual
+    note: "https://docs.devin.ai/cli/essential-commands と https://docs.devin.ai/cli/reference/commands（2026-12-31 確認）"
